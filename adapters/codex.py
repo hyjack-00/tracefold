@@ -4,13 +4,14 @@ from __future__ import annotations
 import json
 import os
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 from .base import (
     extract_atomic_ops,
     finalize_offsets_and_durations,
     parse_iso_ms,
     truncate_text,
+    truncate_value,
 )
 
 _WRAPPER_MARKERS = (
@@ -45,33 +46,66 @@ def _is_system_wrapper(text: str) -> bool:
     return any(stripped.startswith(m) or m in stripped[:220] for m in _WRAPPER_MARKERS)
 
 
-def _unwrap_codex_tool_output(raw_out: Any) -> str:
-    """Unwrap Codex structured output arrays like [{"type": "input_text", "text": "..."}] into clean text."""
+def _unwrap_codex_tool_output(raw_out: Any) -> Tuple[str, Optional[int]]:
+    """Unwrap Codex structured output arrays into clean text and optional detected exit_code."""
+    detected_exit: Optional[int] = None
+    items: List[Any] = []
     if isinstance(raw_out, str):
         stripped = raw_out.strip()
         if stripped.startswith("[") and stripped.endswith("]"):
             try:
                 arr = json.loads(stripped)
-                if isinstance(arr, list) and all(isinstance(x, dict) for x in arr):
-                    parts = [str(x.get("text", "")) for x in arr if x.get("text")]
-                    if parts:
-                        return "\n".join(parts)
+                if isinstance(arr, list):
+                    items = arr
             except Exception:
                 pass
-        return raw_out
-    if isinstance(raw_out, list):
-        parts = [str(x.get("text", x)) if isinstance(x, dict) else str(x) for x in raw_out]
-        return "\n".join(p for p in parts if p)
-    return json.dumps(raw_out, ensure_ascii=False)
+        if not items:
+            return raw_out, None
+    elif isinstance(raw_out, list):
+        items = raw_out
+    else:
+        return json.dumps(raw_out, ensure_ascii=False), None
+
+    parts: List[str] = []
+    for x in items:
+        txt = str(x.get("text", "")) if isinstance(x, dict) else str(x)
+        if not txt:
+            continue
+        s = txt.strip()
+        if s.startswith("{") and s.endswith("}"):
+            try:
+                inner = json.loads(s)
+                if isinstance(inner, dict):
+                    if isinstance(inner.get("exit_code"), int):
+                        detected_exit = inner["exit_code"]
+                    out_body = inner.get("output")
+                    meta_bits = []
+                    if inner.get("exit_code") is not None:
+                        meta_bits.append(f"exit_code={inner['exit_code']}")
+                    if inner.get("wall_time_seconds") is not None:
+                        meta_bits.append(f"wall={inner['wall_time_seconds']:.2f}s")
+                    header = f"[{' | '.join(meta_bits)}]" if meta_bits else ""
+                    if out_body:
+                        parts.append(f"{header}\n{out_body}".strip())
+                    elif header:
+                        parts.append(header)
+                    continue
+            except Exception:
+                pass
+        parts.append(txt)
+    return "\n".join(parts) if parts else str(raw_out), detected_exit
 
 
-def _detect_tool_error(output_text: str) -> bool:
+def _detect_tool_error(output_text: str, exit_code: Optional[int] = None) -> bool:
+    if exit_code is not None and exit_code != 0:
+        return True
     if not output_text:
         return False
-    low = output_text[:600].lower()
-    if re.search(r"exit code:\s*[1-9]\d*", low):
+    # Check both head and tail of output so long logs don't hide trailing errors
+    sample = (output_text[:1200] + "\n" + output_text[-1200:]).lower()
+    if re.search(r'(?:"?exit[_\s]code"?\s*[:=]\s*[1-9]\d*)', sample):
         return True
-    if "command failed" in low or "traceback (most recent call last)" in low:
+    if "command failed" in sample or "traceback (most recent call last)" in sample:
         return True
     return False
 
@@ -378,7 +412,7 @@ def parse_codex_trace(
                     "_end_ms": ts_ms,
                     "duration_ms": 0.0,
                     "status": "ok",
-                    "input": truncate_text(parsed_inp, max_output_chars) if isinstance(parsed_inp, str) else parsed_inp,
+                    "input": truncate_value(parsed_inp, max_output_chars),
                     "output": None,
                     "summary": cmd_preview.splitlines()[0][:120],
                     "atomic_ops": ops,
@@ -394,7 +428,7 @@ def parse_codex_trace(
             elif pt in ("custom_tool_call_output", "function_call_output"):
                 call_id = payload.get("call_id") or payload.get("id")
                 raw_out = payload.get("output")
-                out_str = _unwrap_codex_tool_output(raw_out)
+                out_str, exit_code = _unwrap_codex_tool_output(raw_out)
                 if call_id and call_id in pending_calls:
                     sp = pending_calls[call_id]
                     sp["ended_at"] = ts_str
@@ -402,7 +436,9 @@ def parse_codex_trace(
                     if ts_ms is not None and sp.get("_start_ms") is not None:
                         sp["duration_ms"] = max(0.0, ts_ms - sp["_start_ms"])
                     sp["output"] = truncate_text(out_str, max_output_chars)
-                    if _detect_tool_error(out_str):
+                    if exit_code is not None:
+                        sp["extensions"]["exit_code"] = exit_code
+                    if _detect_tool_error(out_str, exit_code=exit_code):
                         sp["status"] = "error"
                     sp["extensions"]["output_line_no"] = line_no
 

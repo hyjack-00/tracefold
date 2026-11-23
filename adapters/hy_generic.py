@@ -10,6 +10,7 @@ from .base import (
     finalize_offsets_and_durations,
     parse_iso_ms,
     truncate_text,
+    truncate_value,
 )
 
 
@@ -100,6 +101,15 @@ def parse_hy_or_generic_trace(
         if model and not meta["model"]:
             meta["model"] = str(model)
 
+        # Accumulate OTel GenAI / OpenInference token usage if present
+        in_tok = int(attrs.get("gen_ai.usage.input_tokens") or attrs.get("llm.token_count.prompt") or rec.get("input_tokens") or 0)
+        out_tok = int(attrs.get("gen_ai.usage.output_tokens") or attrs.get("llm.token_count.completion") or rec.get("output_tokens") or 0)
+        tot_tok = int(attrs.get("llm.token_count.total") or rec.get("total_tokens") or (in_tok + out_tok))
+        if in_tok or out_tok or tot_tok:
+            meta["usage"]["input_tokens"] += in_tok
+            meta["usage"]["output_tokens"] += out_tok
+            meta["usage"]["total_tokens"] += tot_tok
+
         # Infer kind from OpenInference, role, or type
         oi_kind = str(attrs.get("openinference.span.kind") or rec.get("openinference_kind") or "").upper()
         role = str(rec.get("role") or rec.get("type") or rec.get("kind") or "").lower()
@@ -148,8 +158,8 @@ def parse_hy_or_generic_trace(
             "_end_ms": end_ms,
             "duration_ms": dur,
             "status": "error" if rec.get("error") or rec.get("status") == "error" else "ok",
-            "input": truncate_text(inp, max_output_chars) if isinstance(inp, str) else inp,
-            "output": truncate_text(out, max_output_chars) if isinstance(out, str) else out,
+            "input": truncate_value(inp, max_output_chars),
+            "output": truncate_value(out, max_output_chars),
             "summary": preview_src.splitlines()[0][:120] if preview_src else name,
             "atomic_ops": ops,
             "extensions": {"record_index": idx, "attributes": attrs},

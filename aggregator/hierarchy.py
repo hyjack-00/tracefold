@@ -135,6 +135,38 @@ def _extract_atomic_units(spans: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
                 "status": sp.get("status", "ok"),
                 "turn_index": sp.get("turn_index", 0),
             })
+        elif kind == "reasoning":
+            units.append({
+                "ref": sp["span_id"],
+                "actor": "agent",
+                "category": "plan",
+                "verb": "think",
+                "target": "",
+                "text": sp.get("summary") or "内部推理分析",
+                "full": str(sp.get("output") or ""),
+                "duration_ms": sp.get("duration_ms", 0.0),
+                "offset_ms": sp.get("offset_ms", 0.0),
+                "started_at": sp.get("started_at"),
+                "ended_at": sp.get("ended_at"),
+                "status": sp.get("status", "ok"),
+                "turn_index": sp.get("turn_index", 0),
+            })
+        elif kind == "system":
+            units.append({
+                "ref": sp["span_id"],
+                "actor": "agent",
+                "category": "debug" if sp.get("status") in ("error", "aborted") else "plan",
+                "verb": sp.get("name", "system"),
+                "target": "",
+                "text": sp.get("summary") or sp.get("name", "系统事件"),
+                "full": str(sp.get("input") or ""),
+                "duration_ms": sp.get("duration_ms", 0.0),
+                "offset_ms": sp.get("offset_ms", 0.0),
+                "started_at": sp.get("started_at"),
+                "ended_at": sp.get("ended_at"),
+                "status": sp.get("status", "ok"),
+                "turn_index": sp.get("turn_index", 0),
+            })
         elif kind == "assistant":
             units.append({
                 "ref": sp["span_id"],
@@ -317,6 +349,8 @@ def validate_hierarchy(doc: Dict[str, Any]) -> Tuple[List[str], List[str]]:
 
     if depth not in (3, 4):
         errors.append(f"Invalid hierarchy depth {depth}; must be 3 or 4.")
+    if not nodes:
+        errors.append("Hierarchy contains no semantic nodes.")
 
     by_id: Dict[str, Dict[str, Any]] = {}
     by_level: Dict[int, List[Dict[str, Any]]] = {}
@@ -326,10 +360,12 @@ def validate_hierarchy(doc: Dict[str, Any]) -> Tuple[List[str], List[str]]:
             errors.append(f"Duplicate node_id: {nid}")
         by_id[nid] = n
         lvl = n.get("level")
+        if lvl not in range(1, depth + 1):
+            errors.append(f"Node {nid} has out-of-range level {lvl} (depth={depth})")
         by_level.setdefault(lvl, []).append(n)
         title = n.get("title", "")
-        if len(title) > 22:
-            errors.append(f"Node {nid} title too long ({len(title)} > 22): {title}")
+        if len(title) > 20:
+            errors.append(f"Node {nid} title exceeds hard cap (20 chars): ({len(title)}) {title}")
         elif len(title) > 15:
             warnings.append(f"Node {nid} title > 15 chars ({len(title)}): {title}")
 
@@ -340,6 +376,11 @@ def validate_hierarchy(doc: Dict[str, Any]) -> Tuple[List[str], List[str]]:
 
     for n in nodes:
         nid = n["node_id"]
+        lvl = n.get("level")
+        pid = n.get("parent_id")
+        if lvl and lvl > 1:
+            if not pid or pid not in by_id:
+                errors.append(f"Orphan non-L1 node {nid} (level={lvl}) has missing/invalid parent_id={pid}")
         ch = n.get("children_ids") or []
         if len(ch) > MAX_CHILDREN_PER_PARENT:
             errors.append(f"Node {nid} has {len(ch)} children (> {MAX_CHILDREN_PER_PARENT})")

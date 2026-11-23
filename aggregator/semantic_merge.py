@@ -77,8 +77,8 @@ def apply_semantic_overlay(doc: Dict[str, Any], overlay: Dict[str, Any]) -> Dict
                 n["offset_ms"] = min(offsets) if offsets else 0.0
                 starts = [c["started_at"] for c in children if c.get("started_at")]
                 ends = [c["ended_at"] for c in children if c.get("ended_at")]
-                n["started_at"] = starts[0] if starts else None
-                n["ended_at"] = ends[-1] if ends else None
+                n["started_at"] = min(starts) if starts else None
+                n["ended_at"] = max(ends) if ends else None
                 if not n["span_refs"]:
                     refs: List[str] = []
                     for c in children:
@@ -97,7 +97,7 @@ def apply_semantic_overlay(doc: Dict[str, Any], overlay: Dict[str, Any]) -> Dict
                     elif r in span_map:
                         item = span_map[r]
                     else:
-                        continue
+                        raise ValueError(f"Node {n['node_id']} references unknown span/op '{r}'")
                     durs.append(float(item.get("duration_ms", 0.0)))
                     offs.append(float(item.get("offset_ms", 0.0)))
                     if item.get("started_at"):
@@ -107,8 +107,8 @@ def apply_semantic_overlay(doc: Dict[str, Any], overlay: Dict[str, Any]) -> Dict
                 if not n.get("duration_ms"):
                     n["duration_ms"] = round(sum(durs), 2)
                 n["offset_ms"] = min(offs) if offs else float(n.get("offset_ms", 0.0))
-                n["started_at"] = starts[0] if starts else n.get("started_at")
-                n["ended_at"] = ends[-1] if ends else n.get("ended_at")
+                n["started_at"] = min(starts) if starts else n.get("started_at")
+                n["ended_at"] = max(ends) if ends else n.get("ended_at")
 
     doc["hierarchy"] = {
         "depth": depth,

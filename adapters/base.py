@@ -33,6 +33,17 @@ def truncate_text(text: Any, max_chars: int = 8000) -> Any:
     return f"{text[:head]}\n\n... [truncated {omitted} chars] ...\n\n{text[-tail:]}"
 
 
+def truncate_value(val: Any, max_chars: int = 8000) -> Any:
+    """Recursively truncate strings inside dicts/lists so large structured inputs don't bloat HTML."""
+    if isinstance(val, str):
+        return truncate_text(val, max_chars)
+    if isinstance(val, dict):
+        return {k: truncate_value(v, max_chars) for k, v in val.items()}
+    if isinstance(val, list):
+        return [truncate_value(x, max_chars) for x in val[:100]]
+    return val
+
+
 def _split_shell_segments(cmd: str) -> List[str]:
     """Split a shell command string on top-level &&, ||, ;, or newlines (respecting quotes/heredocs)."""
     if not cmd or not isinstance(cmd, str):
@@ -192,11 +203,36 @@ def classify_command(seg: str) -> Tuple[str, str, str]:
     return (first[:32], target, "execute")
 
 
-_JS_TOOL_RE = re.compile(
-    r"tools\.([a-zA-Z0-9_]+)\s*\(\s*(\{.*?\})\s*\)",
-    re.DOTALL,
-)
-_PATCH_FILE_RE = re.compile(r"\*\*\*\s+(?:Update|Add|Delete)\s+File:\s+(.+)")
+_JS_TOOL_HEAD_RE = re.compile(r"tools\.([a-zA-Z0-9_]+)\s*\(\s*\{")
+_PATCH_FILE_RE = re.compile(r"\*\*\*\s+(?:Update|Add|Delete)\s+File:\s+([^\n\\'\"]+)")
+
+
+def _extract_balanced_brace_obj(text: str, open_idx: int) -> Tuple[str, int]:
+    """Extract a balanced {...} JS object literal starting at open_idx, respecting string quotes."""
+    depth = 0
+    in_str: Optional[str] = None
+    escape = False
+    n = len(text)
+    for i in range(open_idx, n):
+        ch = text[i]
+        if escape:
+            escape = False
+            continue
+        if in_str is not None:
+            if ch == "\\":
+                escape = True
+            elif ch == in_str:
+                in_str = None
+            continue
+        if ch in ('"', "'", "`"):
+            in_str = ch
+        elif ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return text[open_idx : i + 1], i + 1
+    return text[open_idx : min(n, open_idx + 400)], min(n, open_idx + 400)
 
 
 def _unwrap_codex_js_exec(cmd_str: str) -> List[Tuple[str, str, str]]:
@@ -208,17 +244,24 @@ def _unwrap_codex_js_exec(cmd_str: str) -> List[Tuple[str, str, str]]:
         return []
 
     found: List[Tuple[str, str, str]] = []
-    # Check for apply_patch style patches
-    patch_files = _PATCH_FILE_RE.findall(cmd_str)
-    if patch_files and "tools.apply_patch" not in cmd_str:
-        for pf in patch_files:
-            found.append(("apply_patch", pf.strip(), f"apply_patch {pf.strip()}"))
+    patch_files_all = [pf.strip() for pf in _PATCH_FILE_RE.findall(cmd_str)]
+    emitted_patch_files = False
+    if patch_files_all and "tools.apply_patch" not in cmd_str:
+        for pf in patch_files_all:
+            found.append(("apply_patch", pf, f"apply_patch {pf}"))
+        emitted_patch_files = True
 
-    for m in _JS_TOOL_RE.finditer(cmd_str):
+    pos = 0
+    while True:
+        m = _JS_TOOL_HEAD_RE.search(cmd_str, pos)
+        if not m:
+            break
         tname = m.group(1)
-        arg_raw = m.group(2)
+        brace_start = m.end() - 1
+        arg_raw, next_pos = _extract_balanced_brace_obj(cmd_str, brace_start)
+        pos = next_pos
+
         if tname == "exec_command":
-            # Extract cmd:"..." (handles escaped quotes)
             cm = re.search(r'cmd\s*:\s*"((?:[^"\\]|\\.)*)"', arg_raw, re.DOTALL)
             if not cm:
                 cm = re.search(r"cmd\s*:\s*'((?:[^'\\]|\\.)*)'", arg_raw, re.DOTALL)
@@ -244,9 +287,14 @@ def _unwrap_codex_js_exec(cmd_str: str) -> List[Tuple[str, str, str]]:
             else:
                 found.append(("write_stdin", chars[:120], f"write_stdin(session={sid}, {chars[:80]})"))
         elif tname == "apply_patch":
-            if patch_files:
-                for pf in patch_files:
-                    found.append(("apply_patch", pf.strip(), f"apply_patch {pf.strip()}"))
+            local_files = [pf.strip() for pf in _PATCH_FILE_RE.findall(arg_raw)]
+            if local_files:
+                for pf in local_files:
+                    found.append(("apply_patch", pf, f"apply_patch {pf}"))
+            elif patch_files_all and not emitted_patch_files:
+                for pf in patch_files_all:
+                    found.append(("apply_patch", pf, f"apply_patch {pf}"))
+                emitted_patch_files = True
             else:
                 found.append(("apply_patch", "patch", "apply_patch(...)"))
         else:

@@ -17,10 +17,23 @@ from adapters import load_trace
 from aggregator import apply_semantic_overlay, build_baseline_hierarchy, validate_hierarchy
 
 
-def build_bundle(trace_specs: List[Dict[str, Any]]) -> Dict[str, Any]:
+def _resolve_path(path_str: str, base_dir: str | None) -> str:
+    if os.path.isabs(path_str) or os.path.exists(path_str):
+        return path_str
+    if base_dir:
+        cand = os.path.join(base_dir, path_str)
+        if os.path.exists(cand):
+            return cand
+    repo_cand = os.path.join(ROOT_DIR, path_str)
+    if os.path.exists(repo_cand):
+        return repo_cand
+    return path_str
+
+
+def build_bundle(trace_specs: List[Dict[str, Any]], *, base_dir: str | None = None) -> Dict[str, Any]:
     traces: List[Dict[str, Any]] = []
     for spec in trace_specs:
-        src = spec["source"]
+        src = _resolve_path(spec["source"], base_dir)
         doc = load_trace(
             src,
             harness=spec.get("harness"),
@@ -28,8 +41,11 @@ def build_bundle(trace_specs: List[Dict[str, Any]]) -> Dict[str, Any]:
             scenario=spec.get("scenario", "general"),
             max_output_chars=int(spec.get("max_output_chars", 6000)),
         )
-        overlay_path = spec.get("overlay")
-        if overlay_path and os.path.isfile(overlay_path):
+        overlay_raw = spec.get("overlay")
+        if overlay_raw:
+            overlay_path = _resolve_path(overlay_raw, base_dir)
+            if not os.path.isfile(overlay_path):
+                raise FileNotFoundError(f"Overlay file not found: {overlay_raw} (resolved: {overlay_path})")
             with open(overlay_path, "r", encoding="utf-8") as fh:
                 overlay = json.load(fh)
             doc = apply_semantic_overlay(doc, overlay)
@@ -72,7 +88,9 @@ def main() -> None:
     args = parser.parse_args()
 
     specs: List[Dict[str, Any]] = []
+    base_dir = None
     if args.config:
+        base_dir = os.path.dirname(os.path.abspath(args.config))
         with open(args.config, "r", encoding="utf-8") as fh:
             cfg = json.load(fh)
             specs = cfg.get("traces", cfg) if isinstance(cfg, dict) else cfg
@@ -86,7 +104,7 @@ def main() -> None:
     else:
         parser.error("Provide --config or at least one --trace.")
 
-    bundle = build_bundle(specs)
+    bundle = build_bundle(specs, base_dir=base_dir)
     if args.out_json:
         os.makedirs(os.path.dirname(os.path.abspath(args.out_json)), exist_ok=True)
         with open(args.out_json, "w", encoding="utf-8") as fh:

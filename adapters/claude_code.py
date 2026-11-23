@@ -10,6 +10,7 @@ from .base import (
     finalize_offsets_and_durations,
     parse_iso_ms,
     truncate_text,
+    truncate_value,
 )
 
 
@@ -185,7 +186,7 @@ def parse_claude_code_trace(
                 if isinstance(u, dict):
                     meta["usage"]["input_tokens"] += int(u.get("input_tokens") or 0)
                     meta["usage"]["output_tokens"] += int(u.get("output_tokens") or 0)
-                    meta["usage"]["cached_tokens"] += int(u.get("cache_read_input_tokens") or 0)
+                    meta["usage"]["cached_tokens"] += int(u.get("cache_read_input_tokens") or 0) + int(u.get("cache_creation_input_tokens") or 0)
                     meta["usage"]["total_tokens"] = (
                         meta["usage"]["input_tokens"]
                         + meta["usage"]["output_tokens"]
@@ -274,7 +275,7 @@ def parse_claude_code_trace(
                             "_end_ms": ts_ms,
                             "duration_ms": 0.0,
                             "status": "ok",
-                            "input": tinp,
+                            "input": truncate_value(tinp, max_output_chars),
                             "output": None,
                             "summary": cmd_preview.splitlines()[0][:120],
                             "atomic_ops": ops,

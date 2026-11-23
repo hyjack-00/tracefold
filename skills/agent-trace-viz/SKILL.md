@@ -51,13 +51,32 @@ description: Standardize multi-harness Agent traces (Codex, Claude Code, HY/Mult
 
 ---
 
-## 三、前端模板渲染与自检（HTML Rendering）
+## 三、前端模板渲染与两阶段工作流（HTML Rendering）
 
-1. **生成静态报告**：
-   - 将多条 Trace 及其可选语义 Overlay 写入 manifest JSON，执行：
+1. **两阶段语义分析流程**：
+   - **Step 1（标准化与 Span 发现）**：先运行基线标准化，导出 `bundle.json` 以查看各原始 `sp_XXXX` 及其拆解后的 `sp_XXXX#opN`：
      ```bash
+     python3 scripts/build_report.py --trace <raw.jsonl> --scenario fault_reproduction --out-json /tmp/raw.json --out-html /tmp/baseline.html
+     ```
+   - **Step 2（编写语义 Overlay 并生成报告）**：按第二部分规则编写精简 `overlay.json`（参考 `examples/overlays/build_pdf_fault.json`），再注入模板渲染：
+     ```bash
+     # 单 Trace 模式
+     python3 scripts/build_report.py --trace <raw.jsonl> --overlay overlay.json --scenario fault_reproduction --out-html report.html
+     # 多 Trace 聚合模式（参考 examples/manifest.json）
      python3 scripts/build_report.py --config examples/manifest.json --out-html examples/report.html
      ```
-   - 模板 `template/trace_viewer.html` 自动提供：顶部元信息与悬浮总览时间轴、左侧平铺多 Trace 切换、左/中/右三栏思维导图流（非线性 1×–3× 耗时高度 + 右侧纯红透明度耗时条 + 血缘高亮）、顶层阶段精简模式与开源风格的原始 Trace 模式。
-2. **渲染验证**：
-   - 使用 `scripts/capture_screenshots.py <report.html> --suite` 截取核心视图，检查是否存在文字截断、连线错位、空态异常或超长标题。
+2. **最小 `overlay.json` 结构示例**：
+   ```json
+   {
+     "title": "简历编译脚本故障排查",
+     "scenario": "fault_reproduction",
+     "depth": 3,
+     "nodes": [
+       {"node_id": "L1_0", "level": 1, "parent_id": null, "title": "定位并修复脚本故障", "summary": "...", "outcome": "...", "actor": "mixed", "category": "debug"},
+       {"node_id": "L2_0", "level": 2, "parent_id": "L1_0", "title": "排查构建脚本根因", "summary": "...", "actor": "mixed", "category": "debug"},
+       {"node_id": "L3_0", "level": 3, "parent_id": "L2_0", "title": "检查脚本与路径", "summary": "...", "outcome": "...", "actor": "agent", "category": "debug", "span_refs": ["sp_0001", "sp_0007#op0"]}
+     ]
+   }
+   ```
+3. **渲染验证**：
+   - 使用 `scripts/capture_screenshots.py <report.html> --suite` 截取三栏、展开血缘、顶层精简与原始 Trace 视图，核验文字截断、连线对齐、报错标红与耗时编码。

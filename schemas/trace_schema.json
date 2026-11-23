@@ -151,7 +151,7 @@
         "title": {
           "type": "string",
           "minLength": 1,
-          "maxLength": 24
+          "maxLength": 20
         },
         "summary": { "type": "string" },
         "bullets": {

@@ -123,15 +123,22 @@
     border: 1px solid var(--border); display: flex; overflow: hidden; padding: 2px; gap: 2px;
   }
   .timeline-seg {
-    height: 100%; min-width: 48px; border-radius: 4px; cursor: pointer; position: relative;
+    height: 100%; min-width: 52px; border-radius: 4px; cursor: pointer; position: relative;
     display: flex; align-items: center; justify-content: center;
     font-size: 10px; font-weight: 550; color: var(--text-primary);
-    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px;
+    overflow: hidden; white-space: nowrap; padding: 0 6px;
     border: 1px solid rgba(220, 38, 38, 0.16);
     transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
   }
-  .timeline-seg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .timeline-seg span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .timeline-track { position: relative; }
+  .timeline-viewport-ind {
+    position: absolute; top: 0; bottom: 0; pointer-events: none;
+    border: 1.5px solid rgba(37, 99, 235, 0.55); background: rgba(37, 99, 235, 0.06);
+    border-radius: 4px; transition: left 0.12s, width 0.12s; display: none;
+  }
   .badge-split { background: #FFFBEB; color: #B45309; border-color: #FDE68A; font-size: 9.5px; padding: 1px 4px; }
+  .l1-idx { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 0 4px; border-radius: 4px; flex-shrink: 0; }
   .timeline-seg:hover { border-color: rgba(220, 38, 38, 0.65); box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.25); z-index: 2; }
   .timeline-seg.active { border-color: var(--accent); box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.35); }
   .timeline-heat-legend { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-muted); white-space: nowrap; }
@@ -142,7 +149,7 @@
 
   /* Left Sidebar (Multi-Trace Flat List) */
   .sidebar {
-    width: 248px; flex: 0 0 248px;
+    width: 268px; flex: 0 0 268px;
     background: var(--bg-surface);
     border-right: 1px solid var(--border);
     display: flex; flex-direction: column;
@@ -304,8 +311,15 @@
     border-radius: 10px; padding: 12px 18px 12px 16px; box-shadow: var(--shadow-xs);
     overflow: hidden; cursor: pointer; transition: all 0.15s;
   }
-  .compact-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .compact-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm); }
   .compact-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cat-color, #2563EB); }
+  .compact-jump { font-size: 11px; color: var(--accent); opacity: 0; transition: opacity 0.15s; font-weight: 550; }
+  .compact-card:hover .compact-jump { opacity: 1; }
+  .raw-turn-sep {
+    padding: 4px 12px; background: #F8FAFC; border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--text-muted);
+    text-transform: uppercase; letter-spacing: 0.04em;
+  }
   .compact-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
   .compact-title { font-size: 14px; font-weight: 650; color: var(--text-primary); }
   .compact-outcome { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
@@ -394,6 +408,8 @@
       <div class="meta-stat"><span class="meta-stat-val" id="statCounts">-</span><span class="meta-stat-lbl">Spans / Tools</span></div>
       <div class="meta-divider"></div>
       <div class="meta-stat"><span class="meta-stat-val" id="statTokens">-</span><span class="meta-stat-lbl">Tokens</span></div>
+      <div class="meta-divider hidden" id="costDivider"></div>
+      <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
     <div class="segmented" id="viewSwitcher">
@@ -453,6 +469,7 @@
             <button class="filter-chip" data-kind="tool">Tool</button>
             <button class="filter-chip" data-kind="assistant">Assistant</button>
             <button class="filter-chip" data-kind="reasoning">Reasoning</button>
+            <button class="filter-chip" data-kind="wait">Wait</button>
             <button class="filter-chip" data-kind="error">Error</button>
           </div>
           <div class="raw-list" id="rawList"></div>
@@ -581,17 +598,17 @@
     const minD = durs.length ? durs[0] : 0;
     const maxD = durs.length ? Math.max(durs[durs.length - 1], 1) : 1;
     const span = Math.max(maxD - minD, 1);
-    const med = durs.length ? durs[Math.floor(durs.length * 0.5)] : 0;
-    const ref = Math.max((med - minD) * 0.8, span * 0.12, 200);
+    const p75 = durs.length ? durs[Math.floor(durs.length * 0.75)] : 0;
+    const ref = Math.max((p75 - minD) * 0.65, span * 0.14, 200);
     return { minD, maxD, span, ref };
   }
 
-  function calcHeight(dur, scale, baseH = 44) {
+  function calcHeight(dur, scale, baseH = 46) {
     const d = Math.max(0, dur || 0);
     if (scale.maxD <= scale.minD + 1) return baseH;
     const ratio = Math.log1p(Math.max(0, d - scale.minD) / scale.ref) / Math.log1p(scale.span / scale.ref);
     const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
-    return Math.round(baseH * (1 + 2 * clamped)); // strictly 1x .. 3x (44px .. 132px)
+    return Math.round(baseH * (1 + 2 * clamped)); // strictly 1x .. 3x (46px .. 138px)
   }
 
   function calcHeatAlpha(dur, scale) {
@@ -599,7 +616,7 @@
     if (scale.maxD <= scale.minD + 1) return "0.140";
     const ratio = Math.log1p(Math.max(0, d - scale.minD) / (scale.ref * 0.7)) / Math.log1p(scale.span / (scale.ref * 0.7));
     const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
-    return (0.06 + 0.86 * clamped).toFixed(3);
+    return (0.10 + 0.82 * clamped).toFixed(3);
   }
 
   function getLineageSet(nodes, targetId) {
@@ -654,6 +671,8 @@
       el.addEventListener("click", () => {
         state.traceIdx = Number(el.dataset.idx);
         state.selectedNodeId = null;
+        state.focusBranch = false;
+        state.levelOffset = 0;
         state.expandedNodes.clear();
         state.allExpanded = false;
         state.selectedSpanId = null;
@@ -682,6 +701,10 @@
     $("statDuration").title = m.duration_ms > activeDur * 2 ? `Active: ${fmtDur(activeDur)} | Wall span: ${fmtDur(m.duration_ms)}` : `Total: ${fmtDur(activeDur)}`;
     $("statCounts").textContent = `${(t.spans || []).length} / ${m.tool_call_count || 0}`;
     $("statTokens").textContent = fmtTokens(m.usage?.total_tokens);
+    const hasCost = m.usage?.cost_usd !== null && m.usage?.cost_usd !== undefined;
+    $("costDivider").classList.toggle("hidden", !hasCost);
+    $("costStat").classList.toggle("hidden", !hasCost);
+    if (hasCost) $("statCost").textContent = `$${Number(m.usage.cost_usd).toFixed(4)}`;
     $("btnExpandAll").textContent = state.allExpanded ? "收起详情" : "展开详情";
   }
 
@@ -752,8 +775,14 @@
     const metricsHtml = metricEntries.length
       ? `<div class="detail-metrics">${metricEntries.map(([k, v]) => `<span class="metric-chip">${escHtml(k)}: ${escHtml(v)}</span>`).join("")}</div>`
       : "";
-    const spanPills = (n.span_refs || []).slice(0, 8).map(r => `<span class="span-pill" data-span-ref="${escHtml(r)}">${escHtml(r)}</span>`).join("");
-    const extraSpans = (n.span_refs || []).length > 8 ? `<span style="font-size:10px;color:var(--text-muted);">+${n.span_refs.length - 8}</span>` : "";
+    const spanMap = new Map((currentTrace()?.spans || []).map(s => [s.span_id, s]));
+    const spanPills = (n.span_refs || []).slice(0, 5).map(r => {
+      const spObj = spanMap.get(r.split("#")[0]);
+      const tip = spObj ? `${spObj.name}: ${spObj.summary || ""}` : r;
+      return `<span class="span-pill" data-span-ref="${escHtml(r)}" title="${escHtml(tip)}">${escHtml(r)}</span>`;
+    }).join("");
+    const extraSpans = (n.span_refs || []).length > 5 ? `<span style="font-size:10px;color:var(--text-muted);">+${n.span_refs.length - 5}</span>` : "";
+    const l1Badge = n.level === 1 ? `<span class="l1-idx">#${(n.order ?? 0) + 1}</span>` : "";
 
     return `
       <div class="node-card ${isExp ? "expanded" : ""} ${isSel ? "selected" : ""} ${isLin && !isSel ? "lineage" : ""} ${isDim ? "dim" : ""}"
@@ -762,6 +791,7 @@
         <div class="dur-heat-bar"></div>
         <div class="node-head">
           <span class="node-chevron" data-toggle-id="${escHtml(n.node_id)}" title="展开/收起详情">▶</span>
+          ${l1Badge}
           <span class="node-title" title="${escHtml(n.title)}">${escHtml(n.title)}</span>
           <div class="node-right-meta">
             ${actorBadge}${splitBadge}${errBadge}${subCnt}
@@ -962,7 +992,10 @@
               ${n.actor === "mixed" ? `<span class="badge badge-mixed">含用户参与</span>` : ""}
               ${n.status === "error" ? `<span class="badge badge-error">含异常</span>` : ""}
             </div>
-            <span class="node-dur-text" style="font-size:11px;opacity:0.6;">${fmtDur(n.duration_ms)}</span>
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span class="compact-jump">展开分支 →</span>
+              <span class="node-dur-text" style="font-size:11px;opacity:0.6;">${fmtDur(n.duration_ms)}</span>
+            </div>
           </div>
           <div style="font-size:12px;color:var(--text-primary);">${escHtml(n.summary || "")}</div>
           ${n.outcome ? `<div class="compact-outcome"><strong>结论：</strong>${escHtml(n.outcome)}</div>` : ""}
@@ -991,7 +1024,7 @@
       if (state.rawFilter === "error" && s.status !== "error") return false;
       if (state.rawFilter !== "all" && state.rawFilter !== "error" && s.kind !== state.rawFilter) return false;
       if (q) {
-        const hay = `${s.span_id} ${s.name} ${s.summary || ""} ${JSON.stringify(s.input || "")}`.toLowerCase();
+        const hay = `${s.span_id} ${s.name} ${s.summary || ""} ${JSON.stringify(s.input || "")} ${JSON.stringify(s.output || "")}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
@@ -999,11 +1032,22 @@
 
     const scale = computeNodeScale(spans);
     const list = $("rawList");
+    if (!filtered.length) {
+      list.innerHTML = `<div style="padding:32px 16px;text-align:center;color:var(--text-muted);font-size:12.5px;">没有匹配的原始 Span（请尝试调整过滤条件或清空搜索）</div>`;
+      renderInspector();
+      return;
+    }
+    let lastTurn = null;
     list.innerHTML = filtered.map(s => {
       const alpha = calcHeatAlpha(s.duration_ms, scale);
       const isAct = state.selectedSpanId === s.span_id;
       const opsCnt = (s.atomic_ops || []).length;
+      const turnHdr = (s.turn_index !== lastTurn)
+        ? `<div class="raw-turn-sep">Turn ${s.turn_index}</div>`
+        : "";
+      lastTurn = s.turn_index;
       return `
+        ${turnHdr}
         <div class="raw-row ${isAct ? "active" : ""}" data-span-id="${escHtml(s.span_id)}">
           <div class="dur-heat-bar" style="width:3.5px; --heat-alpha:${alpha};"></div>
           <span class="raw-seq">#${s.seq}</span>
@@ -1041,13 +1085,22 @@
     }
 
     const fmtVal = (v) => typeof v === "string" ? v : JSON.stringify(v, null, 2);
+    // Find semantic nodes referencing this span
+    const linkedNodes = (t.hierarchy?.nodes || []).filter(n =>
+      (n.span_refs || []).some(r => r === sp.span_id || r.startsWith(sp.span_id + "#"))
+    );
+    const backLinksHtml = linkedNodes.length
+      ? `<div class="insp-card"><div class="insp-label">关联语义节点（点击跳转）</div><div class="detail-spans">${linkedNodes.map(n =>
+          `<span class="span-pill" data-jump-node="${escHtml(n.node_id)}">L${n.level} · ${escHtml(n.title)}</span>`
+        ).join("")}</div></div>`
+      : "";
     const opsHtml = (sp.atomic_ops && sp.atomic_ops.length)
       ? `<div class="insp-card"><div class="insp-label">原子操作拆解 (${sp.atomic_ops.length} Atomic Ops)</div>${sp.atomic_ops.map(op => `
           <div class="op-item">
             <span class="badge badge-harness">${escHtml(op.category)}</span>
-            <span style="color:var(--accent);font-weight:600;">${escHtml(op.verb)}</span>
-            <span style="flex:1;word-break:break-all;">${escHtml(op.command)}</span>
-            <span style="color:var(--text-muted);">${fmtDur(op.estimated_duration_ms)}</span>
+            <span style="color:var(--accent);font-weight:600;flex-shrink:0;">${escHtml(op.verb)}</span>
+            <span style="flex:1;overflow-wrap:anywhere;word-break:normal;">${escHtml(op.command)}</span>
+            <span style="color:var(--text-muted);flex-shrink:0;">${fmtDur(op.estimated_duration_ms)}</span>
           </div>`).join("")}</div>`
       : "";
 
@@ -1056,15 +1109,28 @@
         <div class="insp-label">Span 元信息</div>
         <div style="display:flex;flex-wrap:wrap;gap:12px;font-family:var(--font-mono);font-size:11.5px;">
           <span>Kind: <strong>${escHtml(sp.kind)}</strong> (${escHtml(sp.openinference_kind || "-")})</span>
-          <span>Status: <strong>${escHtml(sp.status)}</strong></span>
+          <span>Status: <strong style="color:${sp.status === 'error' ? 'var(--error-accent)' : 'inherit'}">${escHtml(sp.status)}</strong></span>
           <span>Duration: <strong>${fmtDur(sp.duration_ms)}</strong></span>
           <span>Offset: <strong>+${fmtDur(sp.offset_ms)}</strong></span>
         </div>
       </div>
+      ${backLinksHtml}
       ${opsHtml}
       ${sp.input !== null && sp.input !== undefined ? `<div class="insp-card"><div class="insp-label">Input</div><pre class="code-block">${escHtml(fmtVal(sp.input))}</pre></div>` : ""}
       ${sp.output !== null && sp.output !== undefined ? `<div class="insp-card"><div class="insp-label">Output</div><pre class="code-block">${escHtml(fmtVal(sp.output))}</pre></div>` : ""}
     `;
+    body.querySelectorAll("[data-jump-node]").forEach(pill => {
+      pill.addEventListener("click", () => {
+        const nid = pill.dataset.jumpNode;
+        state.selectedNodeId = nid;
+        state.expandedNodes.add(nid);
+        state.view = "semantic";
+        updateViewVisibility();
+        renderAll();
+        const card = document.querySelector(`[data-node-id="${CSS.escape(nid)}"]`);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
   }
 
   function jumpToRawSpan(spanId) {
@@ -1140,6 +1206,15 @@
       state.view = "compact"; updateViewVisibility(); renderCurrentView();
     } else if (e.key === "3") {
       state.view = "raw"; updateViewVisibility(); renderCurrentView();
+    } else if (state.view === "raw" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
+      const rows = Array.from($("rawList").querySelectorAll(".raw-row"));
+      if (!rows.length) return;
+      e.preventDefault();
+      const idx = rows.findIndex(r => r.dataset.spanId === state.selectedSpanId);
+      const next = e.key === "ArrowDown" ? Math.min(rows.length - 1, idx + 1) : Math.max(0, idx - 1);
+      state.selectedSpanId = rows[next].dataset.spanId;
+      renderRawView();
+      rows[next].scrollIntoView({ block: "nearest" });
     }
   });
 
@@ -1174,11 +1249,55 @@
     renderInspector();
   });
 
-  window.addEventListener("resize", () => requestAnimationFrame(drawEdges));
-  new ResizeObserver(() => requestAnimationFrame(drawEdges)).observe($("mindmapStage"));
+  function relayoutAndDraw() {
+    const t = currentTrace();
+    if (t && state.view === "semantic") {
+      const allNodes = t.hierarchy?.nodes || [];
+      const lineageSet = getLineageSet(allNodes, state.selectedNodeId);
+      const visible = (state.focusBranch && lineageSet) ? allNodes.filter(n => lineageSet.has(n.node_id)) : allNodes;
+      layoutMindmapColumns(visible, 1 + state.levelOffset);
+      drawEdges();
+      updateTimelineViewport();
+    }
+  }
+
+  function updateTimelineViewport() {
+    const track = $("timelineTrack");
+    const scroller = $("viewSemantic");
+    if (!track || !scroller || state.view !== "semantic") return;
+    let ind = track.querySelector(".timeline-viewport-ind");
+    if (!ind) {
+      ind = document.createElement("div");
+      ind.className = "timeline-viewport-ind";
+      track.appendChild(ind);
+    }
+    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
+    if (maxScroll <= 20) {
+      ind.style.display = "none";
+      return;
+    }
+    const ratioStart = scroller.scrollTop / scroller.scrollHeight;
+    const ratioSpan = scroller.clientHeight / scroller.scrollHeight;
+    ind.style.display = "block";
+    ind.style.left = `${(ratioStart * 100).toFixed(2)}%`;
+    ind.style.width = `${Math.max(8, ratioSpan * 100).toFixed(2)}%`;
+  }
+
+  $("viewSemantic").addEventListener("scroll", () => requestAnimationFrame(updateTimelineViewport));
+
+  let resizeTimer = null;
+  window.addEventListener("resize", () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => requestAnimationFrame(relayoutAndDraw), 60);
+  });
+  new ResizeObserver(() => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(() => requestAnimationFrame(relayoutAndDraw), 60);
+  }).observe($("mindmapStage"));
 
   applyHashState();
   renderAll();
+  requestAnimationFrame(updateTimelineViewport);
 })();
 </script>
 </body>
