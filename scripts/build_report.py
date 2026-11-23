@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Build a self-contained multi-trace semantic HTML visualization report."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+from datetime import datetime, timezone
+from typing import Any, Dict, List
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+if ROOT_DIR not in sys.path:
+    sys.path.insert(0, ROOT_DIR)
+
+from adapters import load_trace
+from aggregator import apply_semantic_overlay, build_baseline_hierarchy, validate_hierarchy
+
+
+def build_bundle(trace_specs: List[Dict[str, Any]]) -> Dict[str, Any]:
+    traces: List[Dict[str, Any]] = []
+    for spec in trace_specs:
+        src = spec["source"]
+        doc = load_trace(
+            src,
+            harness=spec.get("harness"),
+            title=spec.get("title"),
+            scenario=spec.get("scenario", "general"),
+            max_output_chars=int(spec.get("max_output_chars", 6000)),
+        )
+        overlay_path = spec.get("overlay")
+        if overlay_path and os.path.isfile(overlay_path):
+            with open(overlay_path, "r", encoding="utf-8") as fh:
+                overlay = json.load(fh)
+            doc = apply_semantic_overlay(doc, overlay)
+        else:
+            doc["hierarchy"] = build_baseline_hierarchy(doc)
+        errors, warnings = validate_hierarchy(doc)
+        if errors:
+            raise ValueError(f"Validation failed for {src}:\n" + "\n".join(errors))
+        if warnings:
+            print(f"[WARN] {doc['meta']['title']}: {len(warnings)} title warnings (first: {warnings[0]})", file=sys.stderr)
+        traces.append(doc)
+
+    return {
+        "schema_version": "1.0.0",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "traces": traces,
+    }
+
+
+def render_html(bundle: Dict[str, Any], template_path: str, output_html: str) -> None:
+    with open(template_path, "r", encoding="utf-8") as fh:
+        tpl = fh.read()
+    # Escape closing </script> tags safely inside JSON payload
+    payload = json.dumps(bundle, ensure_ascii=False).replace("</", "<\\/")
+    html = tpl.replace("__TRACE_DATA_JSON__", payload)
+    os.makedirs(os.path.dirname(os.path.abspath(output_html)), exist_ok=True)
+    with open(output_html, "w", encoding="utf-8") as fh:
+        fh.write(html)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build semantic Agent Trace visualization HTML.")
+    parser.add_argument("--config", help="JSON manifest listing traces & optional semantic overlays.")
+    parser.add_argument("--trace", action="append", help="Raw trace file path (can repeat).")
+    parser.add_argument("--overlay", help="Optional semantic overlay JSON (when using single --trace).")
+    parser.add_argument("--scenario", default="general", choices=["fault_reproduction", "performance_optimization", "general"])
+    parser.add_argument("--template", default=os.path.join(ROOT_DIR, "template", "trace_viewer.html"))
+    parser.add_argument("--out-html", required=True, help="Output HTML file path.")
+    parser.add_argument("--out-json", help="Optional path to dump unified bundle JSON.")
+    args = parser.parse_args()
+
+    specs: List[Dict[str, Any]] = []
+    if args.config:
+        with open(args.config, "r", encoding="utf-8") as fh:
+            cfg = json.load(fh)
+            specs = cfg.get("traces", cfg) if isinstance(cfg, dict) else cfg
+    elif args.trace:
+        for i, p in enumerate(args.trace):
+            specs.append({
+                "source": p,
+                "scenario": args.scenario,
+                "overlay": args.overlay if i == 0 else None,
+            })
+    else:
+        parser.error("Provide --config or at least one --trace.")
+
+    bundle = build_bundle(specs)
+    if args.out_json:
+        os.makedirs(os.path.dirname(os.path.abspath(args.out_json)), exist_ok=True)
+        with open(args.out_json, "w", encoding="utf-8") as fh:
+            json.dump(bundle, fh, ensure_ascii=False, indent=2)
+    render_html(bundle, args.template, args.out_html)
+    print(f"Generated {args.out_html} ({os.path.getsize(args.out_html) // 1024} KB) with {len(bundle['traces'])} trace(s).")
+
+
+if __name__ == "__main__":
+    main()

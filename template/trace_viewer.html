@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Agent Trace 语义分析与可视化</title>
+<style>
+  :root {
+    --bg-canvas: #F8FAFC;
+    --bg-surface: #FFFFFF;
+    --bg-subtle: #F1F5F9;
+    --bg-hover: #F8FAFC;
+    --border: #E2E8F0;
+    --border-strong: #CBD5E1;
+    --text-primary: #0F172A;
+    --text-secondary: #475569;
+    --text-muted: #94A3B8;
+    --accent: #2563EB;
+    --accent-soft: #EFF6FF;
+    --user-accent: #6366F1;
+    --user-soft: #EEF2FF;
+    --error-accent: #DC2626;
+    --error-soft: #FEF2F2;
+    --ok-accent: #059669;
+    --ok-soft: #ECFDF5;
+    --warn-accent: #D97706;
+    --warn-soft: #FFFBEB;
+    --opt-accent: #7C3AED;
+    --opt-soft: #F5F3FF;
+    --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
+    --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
+    --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --radius-sm: 6px;
+    --radius-md: 10px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 13px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+
+  /* App Shell */
+  .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
+
+  /* Top Header */
+  .topbar {
+    flex: 0 0 auto;
+    background: var(--bg-surface);
+    border-bottom: 1px solid var(--border);
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    z-index: 30;
+  }
+  .sidebar-toggle {
+    width: 30px; height: 30px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--bg-surface);
+    color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .sidebar-toggle:hover { background: var(--bg-subtle); color: var(--text-primary); }
+
+  .trace-title-block { min-width: 0; flex: 1 1 auto; }
+  .trace-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
+  .trace-title { font-size: 15px; font-weight: 650; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .trace-subtitle { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 550;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .badge-harness { background: #F1F5F9; color: #334155; border-color: #E2E8F0; }
+  .badge-fault { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
+  .badge-perf { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
+  .badge-general { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+  .badge-user { background: var(--user-soft); color: var(--user-accent); border-color: #C7D2FE; font-size: 10px; padding: 1px 5px; }
+  .badge-mixed { background: #EEF2FF; color: #4338CA; border-color: #C7D2FE; font-size: 10px; padding: 1px 5px; }
+  .badge-error { background: var(--error-soft); color: var(--error-accent); border-color: #FECACA; font-size: 10px; padding: 1px 5px; }
+
+  .meta-pills { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .meta-stat { display: flex; flex-direction: column; align-items: flex-end; }
+  .meta-stat-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .meta-stat-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .meta-divider { width: 1px; height: 24px; background: var(--border); }
+
+  /* View Switcher */
+  .segmented {
+    display: inline-flex; background: var(--bg-subtle); padding: 3px; border-radius: 8px;
+    border: 1px solid var(--border); gap: 2px; flex-shrink: 0;
+  }
+  .seg-btn {
+    border: none; background: transparent; color: var(--text-secondary);
+    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 550; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .seg-btn:hover { color: var(--text-primary); }
+  .seg-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+
+  .action-btn {
+    border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
+    padding: 5px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    transition: all 0.15s; white-space: nowrap;
+  }
+  .action-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
+
+  /* Floating Overview Timeline Bar */
+  .timeline-strip {
+    flex: 0 0 auto;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(8px);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    z-index: 25;
+  }
+  .timeline-label { font-size: 10.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+  .timeline-track {
+    flex: 1 1 auto; height: 22px; background: var(--bg-subtle); border-radius: 6px;
+    border: 1px solid var(--border); display: flex; overflow: hidden; padding: 2px; gap: 2px;
+  }
+  .timeline-seg {
+    height: 100%; border-radius: 4px; cursor: pointer; position: relative;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 550; color: var(--text-primary);
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px;
+    border: 1px solid rgba(220, 38, 38, 0.16);
+    transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
+  }
+  .timeline-seg:hover { border-color: rgba(220, 38, 38, 0.65); box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.25); z-index: 2; }
+  .timeline-seg.active { border-color: var(--accent); box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.35); }
+  .timeline-heat-legend { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+  .heat-swatch { width: 42px; height: 7px; border-radius: 99px; background: linear-gradient(90deg, rgba(220, 38, 38, 0.06), rgba(220, 38, 38, 0.9)); border: 1px solid rgba(220,38,38,0.18); }
+
+  /* Body Layout */
+  .body-shell { flex: 1 1 auto; display: flex; min-height: 0; overflow: hidden; }
+
+  /* Left Sidebar (Multi-Trace Flat List) */
+  .sidebar {
+    width: 248px; flex: 0 0 248px;
+    background: var(--bg-surface);
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    overflow: hidden;
+    transition: width 0.18s ease, flex-basis 0.18s ease;
+  }
+  .sidebar.collapsed { width: 0; flex-basis: 0; border-right: none; }
+  .sidebar-header {
+    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 11px; font-weight: 650; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+  }
+  .trace-list { flex: 1 1 auto; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .trace-item {
+    padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
+    background: var(--bg-surface); cursor: pointer; transition: all 0.14s;
+  }
+  .trace-item:hover { border-color: var(--border-strong); background: var(--bg-hover); }
+  .trace-item.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: var(--shadow-xs); }
+  .trace-item-title { font-size: 12.5px; font-weight: 600; color: var(--text-primary); line-height: 1.35; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .trace-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono); }
+
+  /* Main Workspace */
+  .workspace { flex: 1 1 auto; min-width: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+
+  /* 3-Column Semantic Mind-Map View */
+  .semantic-scroll {
+    flex: 1 1 auto; overflow: auto; position: relative; padding: 14px 20px 40px 20px;
+  }
+  .mindmap-stage {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(210px, 1fr) minmax(240px, 1.12fr) minmax(260px, 1.25fr);
+    column-gap: 54px;
+    align-items: start;
+    min-height: 100%;
+  }
+  .svg-edges {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none; z-index: 1; overflow: visible;
+  }
+  .edge-path {
+    fill: none; stroke: #CBD5E1; stroke-width: 1.4;
+    transition: stroke 0.16s, stroke-width 0.16s, opacity 0.16s;
+  }
+  .edge-path.dim { opacity: 0.18; }
+  .edge-path.active { stroke: #2563EB; stroke-width: 2.2; opacity: 0.95; }
+
+  .sem-col { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .col-header {
+    position: sticky; top: 0; z-index: 10;
+    background: rgba(248, 250, 252, 0.92); backdrop-filter: blur(6px);
+    padding: 4px 2px 8px 2px; margin-bottom: 2px;
+    display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+  }
+  .col-title { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; }
+  .col-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 1px 6px; border-radius: 99px; }
+
+  /* Semantic Node Card */
+  .node-card {
+    position: relative;
+    background: var(--bg-surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    box-shadow: var(--shadow-xs);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 7px 14px 7px 12px;
+    cursor: pointer;
+    transition: border-color 0.15s, box-shadow 0.15s, opacity 0.18s, transform 0.12s;
+    overflow: hidden;
+  }
+  .node-card::before {
+    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px;
+    background: var(--cat-color, #94A3B8);
+  }
+  .node-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .node-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16), var(--shadow-sm); }
+  .node-card.lineage { border-color: #93C5FD; background: #FAFCFF; }
+  .node-card.dim { opacity: 0.34; }
+  .node-card.expanded { height: auto !important; min-height: var(--base-h, 46px); justify-content: flex-start; padding-top: 9px; padding-bottom: 10px; z-index: 4; box-shadow: var(--shadow-md); }
+
+  /* Right-edge pure-red opacity duration bar */
+  .dur-heat-bar {
+    position: absolute; right: 0; top: 0; bottom: 0; width: 4.5px;
+    background: rgba(220, 38, 38, var(--heat-alpha, 0.08));
+    pointer-events: none;
+  }
+
+  .node-head { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
+  .node-chevron {
+    width: 16px; height: 16px; flex: 0 0 16px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    color: var(--text-muted); font-size: 9px; transition: transform 0.15s, background 0.15s;
+  }
+  .node-chevron:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .node-card.expanded .node-chevron { transform: rotate(90deg); color: var(--accent); }
+
+  .node-title {
+    flex: 1 1 auto; min-width: 0;
+    font-size: 12.5px; font-weight: 600; color: var(--text-primary);
+    line-height: 1.3;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .node-right-meta {
+    flex: 0 0 auto; display: flex; align-items: center; gap: 5px; margin-left: 4px;
+  }
+  .node-dur-text {
+    font-family: var(--font-mono); font-size: 10px; color: var(--text-primary);
+    opacity: 0.42; white-space: nowrap;
+  }
+  .node-sub-count {
+    font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted);
+    background: var(--bg-subtle); padding: 0 4px; border-radius: 4px;
+  }
+
+  /* Expanded Node Dropdown Body */
+  .node-detail {
+    display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
+    font-size: 12px; color: var(--text-secondary);
+  }
+  .node-card.expanded .node-detail { display: block; }
+  .detail-summary { color: var(--text-primary); margin-bottom: 6px; line-height: 1.5; }
+  .detail-bullets { list-style: none; display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
+  .detail-bullets li { position: relative; padding-left: 11px; font-size: 11.5px; color: var(--text-secondary); }
+  .detail-bullets li::before { content: "•"; position: absolute; left: 2px; color: var(--text-muted); }
+  .detail-outcome {
+    background: #F8FAFC; border: 1px solid var(--border); border-left: 3px solid var(--accent);
+    border-radius: 5px; padding: 6px 8px; font-size: 11.5px; color: var(--text-primary); margin-bottom: 7px;
+  }
+  .detail-outcome.error { border-left-color: var(--error-accent); background: #FEF2F2; }
+  .detail-outcome-lbl { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
+  .detail-metrics { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
+  .metric-chip { font-family: var(--font-mono); font-size: 10.5px; background: var(--opt-soft); color: var(--opt-accent); border: 1px solid #DDD6FE; padding: 1px 6px; border-radius: 4px; }
+  .detail-spans { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .span-pill {
+    font-family: var(--font-mono); font-size: 10px; color: var(--accent); background: var(--accent-soft);
+    border: 1px solid #BFDBFE; padding: 1px 5px; border-radius: 4px; cursor: pointer;
+  }
+  .span-pill:hover { background: #DBEAFE; }
+
+  /* L1 Compact View */
+  .compact-view {
+    flex: 1 1 auto; overflow-y: auto; padding: 24px 20px 60px 20px;
+    display: flex; flex-direction: column; align-items: center;
+  }
+  .compact-column { width: 100%; max-width: 720px; display: flex; flex-direction: column; align-items: stretch; }
+  .compact-connector {
+    height: 18px; display: flex; align-items: center; justify-content: center; position: relative;
+  }
+  .compact-connector::before {
+    content: ""; width: 2px; height: 100%; background: #CBD5E1;
+  }
+  .compact-card {
+    position: relative; background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 18px 12px 16px; box-shadow: var(--shadow-xs);
+    overflow: hidden; cursor: pointer; transition: all 0.15s;
+  }
+  .compact-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  .compact-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cat-color, #2563EB); }
+  .compact-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
+  .compact-title { font-size: 14px; font-weight: 650; color: var(--text-primary); }
+  .compact-outcome { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+
+  /* Raw Trace View (Langfuse / Phoenix style) */
+  .raw-view { flex: 1 1 auto; display: flex; min-height: 0; overflow: hidden; }
+  .raw-list-pane { flex: 0 0 54%; border-right: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; background: var(--bg-surface); }
+  .raw-toolbar {
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--bg-canvas);
+  }
+  .raw-search {
+    flex: 1 1 140px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
+    font-size: 12px; outline: none; background: var(--bg-surface);
+  }
+  .raw-search:focus { border-color: var(--accent); }
+  .filter-chip {
+    border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
+    padding: 3px 8px; border-radius: 99px; font-size: 11px; cursor: pointer;
+  }
+  .filter-chip.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
+
+  .raw-list { flex: 1 1 auto; overflow-y: auto; }
+  .raw-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 8px 12px; border-bottom: 1px solid #F1F5F9; cursor: pointer;
+    position: relative; transition: background 0.1s;
+  }
+  .raw-row:hover { background: #F8FAFC; }
+  .raw-row.active { background: var(--accent-soft); }
+  .raw-seq { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); width: 32px; flex-shrink: 0; }
+  .raw-kind {
+    font-family: var(--font-mono); font-size: 10px; font-weight: 650; padding: 1px 6px;
+    border-radius: 4px; width: 64px; text-align: center; flex-shrink: 0; text-transform: uppercase;
+  }
+  .kind-user { background: #EEF2FF; color: #4F46E5; }
+  .kind-tool { background: #F0F9FF; color: #0369A1; }
+  .kind-assistant { background: #ECFDF5; color: #047857; }
+  .kind-reasoning { background: #FEF3C7; color: #B45309; }
+  .kind-wait { background: #F3E8FF; color: #7E22CE; }
+  .kind-system { background: #F1F5F9; color: #475569; }
+  .raw-summary { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-primary); }
+  .raw-ops-tag { font-family: var(--font-mono); font-size: 9.5px; background: #F1F5F9; color: #475569; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; }
+  .raw-dur { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); width: 54px; text-align: right; flex-shrink: 0; }
+
+  /* Raw Inspector Drawer */
+  .raw-inspector { flex: 1 1 46%; display: flex; flex-direction: column; min-width: 0; background: var(--bg-canvas); overflow: hidden; }
+  .inspector-head { padding: 10px 14px; background: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .inspector-body { flex: 1 1 auto; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+  .insp-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+  .insp-label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  .code-block {
+    font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
+    background: #F8FAFC; border: 1px solid var(--border); border-radius: 6px;
+    padding: 9px 10px; white-space: pre-wrap; word-break: break-word;
+    max-height: 320px; overflow: auto; color: #1E293B;
+  }
+  .op-item {
+    display: flex; align-items: flex-start; gap: 8px; padding: 5px 7px;
+    border-radius: 5px; background: #F8FAFC; border: 1px solid #E2E8F0; margin-bottom: 5px;
+    font-family: var(--font-mono); font-size: 11px;
+  }
+
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<div class="app">
+  <!-- Top Metadata Bar -->
+  <header class="topbar">
+    <button class="sidebar-toggle" id="btnSidebar" title="切换左侧 Trace 列表">☰</button>
+    <div class="trace-title-block">
+      <div class="trace-title-row">
+        <h1 class="trace-title" id="hdrTitle">Agent Trace</h1>
+        <span class="badge badge-harness" id="hdrHarness">codex</span>
+        <span class="badge badge-general" id="hdrScenario">分析</span>
+      </div>
+      <div class="trace-subtitle" id="hdrSubtitle"></div>
+    </div>
+
+    <div class="meta-pills">
+      <div class="meta-stat"><span class="meta-stat-val" id="statModel">-</span><span class="meta-stat-lbl">Model</span></div>
+      <div class="meta-divider"></div>
+      <div class="meta-stat"><span class="meta-stat-val" id="statDuration">-</span><span class="meta-stat-lbl">Active Time</span></div>
+      <div class="meta-divider"></div>
+      <div class="meta-stat"><span class="meta-stat-val" id="statCounts">-</span><span class="meta-stat-lbl">Spans / Tools</span></div>
+      <div class="meta-divider"></div>
+      <div class="meta-stat"><span class="meta-stat-val" id="statTokens">-</span><span class="meta-stat-lbl">Tokens</span></div>
+    </div>
+
+    <div class="segmented" id="viewSwitcher">
+      <button class="seg-btn active" data-view="semantic">三栏语义流</button>
+      <button class="seg-btn" data-view="compact">顶层阶段</button>
+      <button class="seg-btn" data-view="raw">原始 Trace</button>
+    </div>
+
+    <button class="action-btn" id="btnExpandAll" title="展开或收起全部节点详情">展开详情</button>
+  </header>
+
+  <!-- Floating Overview Timeline Scrubber -->
+  <div class="timeline-strip" id="timelineStrip">
+    <span class="timeline-label">阶段总览时间轴</span>
+    <div class="timeline-track" id="timelineTrack"></div>
+    <div class="timeline-heat-legend" title="越红代表该阶段/节点耗时越久">
+      <span>快</span><span class="heat-swatch"></span><span>慢</span>
+    </div>
+  </div>
+
+  <div class="body-shell">
+    <!-- Left Flat Multi-Trace Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <span>Traces</span>
+        <span id="traceCountBadge">0</span>
+      </div>
+      <div class="trace-list" id="traceList"></div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- 1. Semantic 3-Col Mind-Map -->
+      <div class="semantic-scroll" id="viewSemantic">
+        <div class="mindmap-stage" id="mindmapStage">
+          <svg class="svg-edges" id="svgEdges"></svg>
+          <div class="sem-col" id="col1"></div>
+          <div class="sem-col" id="col2"></div>
+          <div class="sem-col" id="col3"></div>
+        </div>
+      </div>
+
+      <!-- 2. L1 Compact View -->
+      <div class="compact-view hidden" id="viewCompact">
+        <div class="compact-column" id="compactColumn"></div>
+      </div>
+
+      <!-- 3. Raw Trace View -->
+      <div class="raw-view hidden" id="viewRaw">
+        <div class="raw-list-pane">
+          <div class="raw-toolbar">
+            <input type="text" class="raw-search" id="rawSearch" placeholder="搜索命令、工具、消息..." />
+            <button class="filter-chip active" data-kind="all">全部</button>
+            <button class="filter-chip" data-kind="user">User</button>
+            <button class="filter-chip" data-kind="tool">Tool</button>
+            <button class="filter-chip" data-kind="assistant">Assistant</button>
+            <button class="filter-chip" data-kind="reasoning">Reasoning</button>
+            <button class="filter-chip" data-kind="error">Error</button>
+          </div>
+          <div class="raw-list" id="rawList"></div>
+        </div>
+        <div class="raw-inspector">
+          <div class="inspector-head">
+            <strong id="inspTitle" style="font-size:13px;">选择一个 Span 查看详情</strong>
+            <button class="action-btn" id="btnRawJsonToggle">Raw JSON</button>
+          </div>
+          <div class="inspector-body" id="inspBody">
+            <div style="color:var(--text-muted); padding:20px; text-align:center;">点击左侧任意原始 Span 查看输入、输出与原子操作拆解</div>
+          </div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+
+<!-- Embedded Trace Bundle Data -->
+<script id="trace-data" type="application/json">__TRACE_DATA_JSON__</script>
+
+<script>
+(function() {
+  const CAT_COLORS = {
+    explore: "#64748B",
+    plan: "#0284C7",
+    edit: "#2563EB",
+    execute: "#0EA5E9",
+    verify: "#059669",
+    debug: "#D97706",
+    optimize: "#7C3AED",
+    user_input: "#6366F1",
+    wait: "#9333EA",
+    synthesize: "#0D9488",
+  };
+  const SCENARIO_MAP = {
+    fault_reproduction: { label: "历史故障复现", cls: "badge-fault" },
+    performance_optimization: { label: "性能优化分析", cls: "badge-perf" },
+    general: { label: "通用 Trace", cls: "badge-general" },
+  };
+  const HARNESS_MAP = {
+    codex: "Codex",
+    claude_code: "Claude Code",
+    multica: "Multica / Claude",
+    hy: "HY",
+    generic: "Generic",
+  };
+
+  let bundle = { traces: [] };
+  try {
+    bundle = JSON.parse(document.getElementById("trace-data").textContent);
+  } catch (e) {
+    console.error("Failed to parse embedded trace-data:", e);
+  }
+
+  const state = {
+    traceIdx: 0,
+    view: "semantic", // semantic | compact | raw
+    selectedNodeId: null,
+    expandedNodes: new Set(),
+    allExpanded: false,
+    rawFilter: "all",
+    rawSearch: "",
+    selectedSpanId: null,
+    showRawJson: false,
+  };
+
+  const $ = (id) => document.getElementById(id);
+
+  function fmtDur(ms) {
+    if (!ms || ms <= 0) return "<0.1s";
+    if (ms < 1000) return `${Math.round(ms)}ms`;
+    const s = ms / 1000;
+    if (s < 60) return `${s.toFixed(1)}s`;
+    const m = Math.floor(s / 60);
+    const rs = Math.round(s % 60);
+    if (m < 60) return `${m}m ${rs}s`;
+    const h = Math.floor(m / 60);
+    const rm = m % 60;
+    return `${h}h ${rm}m`;
+  }
+
+  function fmtTokens(n) {
+    if (!n) return "-";
+    if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
+    if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
+    return String(n);
+  }
+
+  function escHtml(s) {
+    return String(s ?? "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function currentTrace() {
+    return bundle.traces[state.traceIdx] || null;
+  }
+
+  function computeNodeScale(nodesInLevel) {
+    const durs = nodesInLevel.map(n => Math.max(0, n.duration_ms || 0)).sort((a, b) => a - b);
+    const maxD = durs.length ? Math.max(durs[durs.length - 1], 1) : 1;
+    const p75 = durs.length ? Math.max(durs[Math.floor(durs.length * 0.75)], 100) : 1000;
+    return { maxD, p75 };
+  }
+
+  function calcHeight(dur, scale, baseH = 46) {
+    const d = Math.max(0, dur || 0);
+    const ratio = Math.log1p(d / scale.p75) / Math.log1p(scale.maxD / scale.p75);
+    const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
+    return Math.round(baseH * (1 + 2 * clamped)); // strictly 1x .. 3x
+  }
+
+  function calcHeatAlpha(dur, scale) {
+    const d = Math.max(0, dur || 0);
+    const ratio = Math.log1p(d / (scale.p75 * 0.5)) / Math.log1p(scale.maxD / (scale.p75 * 0.5));
+    const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
+    return (0.06 + 0.86 * clamped).toFixed(3);
+  }
+
+  function getLineageSet(nodes, targetId) {
+    if (!targetId) return null;
+    const byId = new Map(nodes.map(n => [n.node_id, n]));
+    const set = new Set([targetId]);
+    // Ancestors
+    let cur = byId.get(targetId);
+    while (cur && cur.parent_id && byId.has(cur.parent_id)) {
+      set.add(cur.parent_id);
+      cur = byId.get(cur.parent_id);
+    }
+    // Descendants
+    const stack = [targetId];
+    while (stack.length) {
+      const id = stack.pop();
+      const node = byId.get(id);
+      if (!node) continue;
+      for (const cid of (node.children_ids || [])) {
+        if (!set.has(cid)) {
+          set.add(cid);
+          stack.push(cid);
+        }
+      }
+    }
+    return set;
+  }
+
+  function renderSidebar() {
+    const list = $("traceList");
+    $("traceCountBadge").textContent = bundle.traces.length;
+    list.innerHTML = bundle.traces.map((t, idx) => {
+      const m = t.meta || {};
+      const sc = SCENARIO_MAP[m.scenario] || SCENARIO_MAP.general;
+      const activeDur = (t.hierarchy?.nodes || []).filter(n => n.level === 1).reduce((a, b) => a + (b.duration_ms || 0), 0) || m.duration_ms || 0;
+      return `
+        <div class="trace-item ${idx === state.traceIdx ? "active" : ""}" data-idx="${idx}">
+          <div class="trace-item-title">${escHtml(m.title || m.trace_id)}</div>
+          <div style="display:flex; gap:4px; margin-bottom:5px; flex-wrap:wrap;">
+            <span class="badge badge-harness" style="font-size:9.5px;padding:1px 5px;">${escHtml(HARNESS_MAP[m.harness] || m.harness)}</span>
+            <span class="badge ${sc.cls}" style="font-size:9.5px;padding:1px 5px;">${sc.label}</span>
+          </div>
+          <div class="trace-item-meta">
+            <span>${(t.spans || []).length} spans</span>
+            <span>${fmtDur(activeDur)}</span>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    list.querySelectorAll(".trace-item").forEach(el => {
+      el.addEventListener("click", () => {
+        state.traceIdx = Number(el.dataset.idx);
+        state.selectedNodeId = null;
+        state.expandedNodes.clear();
+        state.allExpanded = false;
+        state.selectedSpanId = null;
+        renderAll();
+      });
+    });
+  }
+
+  function renderHeader() {
+    const t = currentTrace();
+    if (!t) return;
+    const m = t.meta || {};
+    const sc = SCENARIO_MAP[m.scenario] || SCENARIO_MAP.general;
+    const l1Nodes = (t.hierarchy?.nodes || []).filter(n => n.level === 1);
+    const activeDur = l1Nodes.reduce((a, b) => a + (b.duration_ms || 0), 0) || m.duration_ms || 0;
+
+    $("hdrTitle").textContent = m.title || m.trace_id;
+    $("hdrSubtitle").textContent = m.subtitle || m.cwd || "";
+    $("hdrHarness").textContent = HARNESS_MAP[m.harness] || m.harness || "Trace";
+    const scEl = $("hdrScenario");
+    scEl.textContent = sc.label;
+    scEl.className = `badge ${sc.cls}`;
+
+    $("statModel").textContent = m.model || "-";
+    $("statDuration").textContent = fmtDur(activeDur);
+    $("statDuration").title = m.duration_ms > activeDur * 2 ? `Active: ${fmtDur(activeDur)} | Wall span: ${fmtDur(m.duration_ms)}` : `Total: ${fmtDur(activeDur)}`;
+    $("statCounts").textContent = `${(t.spans || []).length} / ${m.tool_call_count || 0}`;
+    $("statTokens").textContent = fmtTokens(m.usage?.total_tokens);
+    $("btnExpandAll").textContent = state.allExpanded ? "收起详情" : "展开详情";
+  }
+
+  function renderTimeline() {
+    const t = currentTrace();
+    if (!t) return;
+    const l1 = (t.hierarchy?.nodes || []).filter(n => n.level === 1);
+    const track = $("timelineTrack");
+    if (!l1.length) { track.innerHTML = ""; return; }
+    const total = l1.reduce((acc, n) => acc + Math.max(n.duration_ms || 0, 500), 0);
+    const scale = computeNodeScale(l1);
+    track.innerHTML = l1.map(n => {
+      const weight = Math.max(n.duration_ms || 0, 500) / total;
+      const pct = Math.max(4, weight * 100);
+      const alpha = calcHeatAlpha(n.duration_ms, scale);
+      const bg = `rgba(220, 38, 38, ${(parseFloat(alpha) * 0.28).toFixed(3)})`;
+      const isAct = state.selectedNodeId === n.node_id;
+      return `
+        <div class="timeline-seg ${isAct ? "active" : ""}" data-nid="${escHtml(n.node_id)}"
+             style="flex:${pct.toFixed(2)} 1 0%; background:${bg};"
+             title="${escHtml(n.title)} (${fmtDur(n.duration_ms)})">
+          <span>${escHtml(n.title)}</span>
+        </div>
+      `;
+    }).join("");
+
+    track.querySelectorAll(".timeline-seg").forEach(seg => {
+      seg.addEventListener("click", () => {
+        const nid = seg.dataset.nid;
+        state.selectedNodeId = state.selectedNodeId === nid ? null : nid;
+        if (state.view === "raw") {
+          state.view = "semantic";
+          updateViewVisibility();
+        }
+        renderCurrentView();
+        const card = document.querySelector(`[data-node-id="${CSS.escape(nid)}"]`);
+        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+      });
+    });
+  }
+
+  function renderNodeCardHtml(n, scale, lineageSet) {
+    const h = calcHeight(n.duration_ms, scale, 46);
+    const alpha = calcHeatAlpha(n.duration_ms, scale);
+    const catColor = n.actor === "user" ? "#6366F1" : (n.status === "error" ? "#DC2626" : (CAT_COLORS[n.category] || "#64748B"));
+    const isExp = state.expandedNodes.has(n.node_id);
+    const isSel = state.selectedNodeId === n.node_id;
+    const isLin = lineageSet ? lineageSet.has(n.node_id) : false;
+    const isDim = lineageSet ? !isLin : false;
+
+    const actorBadge = n.actor === "user"
+      ? `<span class="badge badge-user">用户</span>`
+      : (n.actor === "mixed" ? `<span class="badge badge-mixed">含用户</span>` : "");
+    const errBadge = n.status === "error" ? `<span class="badge badge-error">报错</span>` : "";
+    const subCnt = (n.children_ids && n.children_ids.length)
+      ? `<span class="node-sub-count">${n.children_ids.length}</span>`
+      : (n.span_refs && n.span_refs.length ? `<span class="node-sub-count">${n.span_refs.length}s</span>` : "");
+
+    const bulletsHtml = (n.bullets && n.bullets.length)
+      ? `<ul class="detail-bullets">${n.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>`
+      : "";
+    const outcomeHtml = n.outcome
+      ? `<div class="detail-outcome ${n.status === "error" ? "error" : ""}"><div class="detail-outcome-lbl">结果分析</div>${escHtml(n.outcome)}</div>`
+      : "";
+    const metricEntries = Object.entries(n.metrics || {});
+    const metricsHtml = metricEntries.length
+      ? `<div class="detail-metrics">${metricEntries.map(([k, v]) => `<span class="metric-chip">${escHtml(k)}: ${escHtml(v)}</span>`).join("")}</div>`
+      : "";
+    const spanPills = (n.span_refs || []).slice(0, 8).map(r => `<span class="span-pill" data-span-ref="${escHtml(r)}">${escHtml(r)}</span>`).join("");
+    const extraSpans = (n.span_refs || []).length > 8 ? `<span style="font-size:10px;color:var(--text-muted);">+${n.span_refs.length - 8}</span>` : "";
+
+    return `
+      <div class="node-card ${isExp ? "expanded" : ""} ${isSel ? "selected" : ""} ${isLin && !isSel ? "lineage" : ""} ${isDim ? "dim" : ""}"
+           data-node-id="${escHtml(n.node_id)}"
+           style="height:${h}px; --base-h:${h}px; --cat-color:${catColor}; --heat-alpha:${alpha};">
+        <div class="dur-heat-bar"></div>
+        <div class="node-head">
+          <span class="node-chevron" data-toggle-id="${escHtml(n.node_id)}" title="展开/收起详情">▶</span>
+          <span class="node-title" title="${escHtml(n.title)}">${escHtml(n.title)}</span>
+          <div class="node-right-meta">
+            ${actorBadge}${errBadge}${subCnt}
+            <span class="node-dur-text">${fmtDur(n.duration_ms)}</span>
+          </div>
+        </div>
+        <div class="node-detail">
+          <div class="detail-summary">${escHtml(n.summary || "")}</div>
+          ${bulletsHtml}
+          ${outcomeHtml}
+          ${metricsHtml}
+          ${spanPills ? `<div class="detail-spans"><span style="font-size:10px;color:var(--text-muted);">Raw:</span>${spanPills}${extraSpans}</div>` : ""}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderSemanticView() {
+    const t = currentTrace();
+    if (!t) return;
+    const nodes = t.hierarchy?.nodes || [];
+    const labels = t.hierarchy?.level_labels || ["阶段 (L1)", "任务 (L2)", "意图 (L3)"];
+    const lineageSet = getLineageSet(nodes, state.selectedNodeId);
+
+    for (let lvl = 1; lvl <= 3; lvl++) {
+      const col = $(`col${lvl}`);
+      const lvlNodes = nodes.filter(n => n.level === lvl);
+      const scale = computeNodeScale(lvlNodes);
+      col.innerHTML = `
+        <div class="col-header">
+          <span class="col-title">${escHtml(labels[lvl - 1] || ("L" + lvl))}</span>
+          <span class="col-count">${lvlNodes.length}</span>
+        </div>
+        ${lvlNodes.map(n => renderNodeCardHtml(n, scale, lineageSet)).join("")}
+      `;
+    }
+
+    // Bind card interactions
+    $("mindmapStage").querySelectorAll(".node-card").forEach(card => {
+      card.addEventListener("click", (e) => {
+        if (e.target.closest(".span-pill")) {
+          const ref = e.target.closest(".span-pill").dataset.spanRef;
+          jumpToRawSpan(ref.split("#")[0]);
+          return;
+        }
+        const nid = card.dataset.nodeId;
+        if (e.target.closest(".node-chevron")) {
+          if (state.expandedNodes.has(nid)) state.expandedNodes.delete(nid);
+          else state.expandedNodes.add(nid);
+          renderSemanticView();
+          return;
+        }
+        // Toggle select; clicking already selected card toggles expand
+        if (state.selectedNodeId === nid) {
+          if (state.expandedNodes.has(nid)) state.expandedNodes.delete(nid);
+          else state.expandedNodes.add(nid);
+        } else {
+          state.selectedNodeId = nid;
+        }
+        renderTimeline();
+        renderSemanticView();
+      });
+    });
+
+    requestAnimationFrame(drawEdges);
+  }
+
+  function drawEdges() {
+    const t = currentTrace();
+    const svg = $("svgEdges");
+    const stage = $("mindmapStage");
+    if (!t || !svg || !stage || state.view !== "semantic") return;
+
+    const stageRect = stage.getBoundingClientRect();
+    svg.setAttribute("width", stage.scrollWidth);
+    svg.setAttribute("height", stage.scrollHeight);
+
+    const nodes = t.hierarchy?.nodes || [];
+    const lineageSet = getLineageSet(nodes, state.selectedNodeId);
+    const paths = [];
+
+    for (const n of nodes) {
+      if (!n.children_ids || !n.children_ids.length) continue;
+      const pEl = stage.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
+      if (!pEl) continue;
+      const pr = pEl.getBoundingClientRect();
+      const x1 = pr.right - stageRect.left;
+      const y1 = pr.top - stageRect.top + pr.height / 2;
+
+      for (const cid of n.children_ids) {
+        const cEl = stage.querySelector(`[data-node-id="${CSS.escape(cid)}"]`);
+        if (!cEl) continue;
+        const cr = cEl.getBoundingClientRect();
+        const x2 = cr.left - stageRect.left;
+        const y2 = cr.top - stageRect.top + cr.height / 2;
+        const dx = Math.max(20, (x2 - x1) * 0.48);
+        const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+        let cls = "edge-path";
+        if (lineageSet) {
+          cls += (lineageSet.has(n.node_id) && lineageSet.has(cid)) ? " active" : " dim";
+        }
+        paths.push(`<path class="${cls}" d="${d}" />`);
+      }
+    }
+    svg.innerHTML = paths.join("");
+  }
+
+  function renderCompactView() {
+    const t = currentTrace();
+    if (!t) return;
+    const l1 = (t.hierarchy?.nodes || []).filter(n => n.level === 1);
+    const scale = computeNodeScale(l1);
+    const col = $("compactColumn");
+    col.innerHTML = l1.map((n, idx) => {
+      const alpha = calcHeatAlpha(n.duration_ms, scale);
+      const catColor = n.actor === "user" ? "#6366F1" : (n.status === "error" ? "#DC2626" : (CAT_COLORS[n.category] || "#2563EB"));
+      const conn = idx > 0 ? `<div class="compact-connector"></div>` : "";
+      const metricEntries = Object.entries(n.metrics || {});
+      const metricsHtml = metricEntries.length
+        ? `<div class="detail-metrics" style="margin-top:6px;margin-bottom:0;">${metricEntries.map(([k, v]) => `<span class="metric-chip">${escHtml(k)}: ${escHtml(v)}</span>`).join("")}</div>`
+        : "";
+      return `
+        ${conn}
+        <div class="compact-card" data-nid="${escHtml(n.node_id)}" style="--cat-color:${catColor}; --heat-alpha:${alpha};">
+          <div class="dur-heat-bar" style="width:6px;"></div>
+          <div class="compact-top">
+            <div style="display:flex;align-items:center;gap:8px;">
+              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">#${idx + 1}</span>
+              <span class="compact-title">${escHtml(n.title)}</span>
+              ${n.actor === "mixed" ? `<span class="badge badge-mixed">含用户参与</span>` : ""}
+              ${n.status === "error" ? `<span class="badge badge-error">含异常</span>` : ""}
+            </div>
+            <span class="node-dur-text" style="font-size:11px;opacity:0.6;">${fmtDur(n.duration_ms)}</span>
+          </div>
+          <div style="font-size:12px;color:var(--text-primary);">${escHtml(n.summary || "")}</div>
+          ${n.outcome ? `<div class="compact-outcome"><strong>结论：</strong>${escHtml(n.outcome)}</div>` : ""}
+          ${metricsHtml}
+        </div>
+      `;
+    }).join("");
+
+    col.querySelectorAll(".compact-card").forEach(card => {
+      card.addEventListener("click", () => {
+        state.selectedNodeId = card.dataset.nid;
+        state.expandedNodes.add(card.dataset.nid);
+        state.view = "semantic";
+        updateViewVisibility();
+        renderAll();
+      });
+    });
+  }
+
+  function renderRawView() {
+    const t = currentTrace();
+    if (!t) return;
+    const spans = t.spans || [];
+    const q = state.rawSearch.trim().toLowerCase();
+    const filtered = spans.filter(s => {
+      if (state.rawFilter === "error" && s.status !== "error") return false;
+      if (state.rawFilter !== "all" && state.rawFilter !== "error" && s.kind !== state.rawFilter) return false;
+      if (q) {
+        const hay = `${s.span_id} ${s.name} ${s.summary || ""} ${JSON.stringify(s.input || "")}`.toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const scale = computeNodeScale(spans);
+    const list = $("rawList");
+    list.innerHTML = filtered.map(s => {
+      const alpha = calcHeatAlpha(s.duration_ms, scale);
+      const isAct = state.selectedSpanId === s.span_id;
+      const opsCnt = (s.atomic_ops || []).length;
+      return `
+        <div class="raw-row ${isAct ? "active" : ""}" data-span-id="${escHtml(s.span_id)}">
+          <div class="dur-heat-bar" style="width:3.5px; --heat-alpha:${alpha};"></div>
+          <span class="raw-seq">#${s.seq}</span>
+          <span class="raw-kind kind-${escHtml(s.kind)}">${escHtml(s.kind)}</span>
+          <span class="raw-summary" title="${escHtml(s.summary || s.name)}">${escHtml(s.summary || s.name)}</span>
+          ${opsCnt > 1 ? `<span class="raw-ops-tag">${opsCnt} ops</span>` : ""}
+          ${s.status === "error" ? `<span class="badge badge-error">ERR</span>` : ""}
+          <span class="raw-dur">${fmtDur(s.duration_ms)}</span>
+        </div>
+      `;
+    }).join("");
+
+    list.querySelectorAll(".raw-row").forEach(row => {
+      row.addEventListener("click", () => {
+        state.selectedSpanId = row.dataset.spanId;
+        renderRawView();
+      });
+    });
+
+    renderInspector();
+  }
+
+  function renderInspector() {
+    const t = currentTrace();
+    if (!t) return;
+    const sp = (t.spans || []).find(s => s.span_id === state.selectedSpanId) || (t.spans || [])[0];
+    if (!sp) return;
+    state.selectedSpanId = sp.span_id;
+    $("inspTitle").textContent = `${sp.span_id} · ${sp.name} (Turn ${sp.turn_index})`;
+    const body = $("inspBody");
+
+    if (state.showRawJson) {
+      body.innerHTML = `<div class="insp-card"><div class="insp-label">Raw Unified Span JSON</div><pre class="code-block" style="max-height:70vh;">${escHtml(JSON.stringify(sp, null, 2))}</pre></div>`;
+      return;
+    }
+
+    const fmtVal = (v) => typeof v === "string" ? v : JSON.stringify(v, null, 2);
+    const opsHtml = (sp.atomic_ops && sp.atomic_ops.length)
+      ? `<div class="insp-card"><div class="insp-label">原子操作拆解 (${sp.atomic_ops.length} Atomic Ops)</div>${sp.atomic_ops.map(op => `
+          <div class="op-item">
+            <span class="badge badge-harness">${escHtml(op.category)}</span>
+            <span style="color:var(--accent);font-weight:600;">${escHtml(op.verb)}</span>
+            <span style="flex:1;word-break:break-all;">${escHtml(op.command)}</span>
+            <span style="color:var(--text-muted);">${fmtDur(op.estimated_duration_ms)}</span>
+          </div>`).join("")}</div>`
+      : "";
+
+    body.innerHTML = `
+      <div class="insp-card">
+        <div class="insp-label">Span 元信息</div>
+        <div style="display:flex;flex-wrap:wrap;gap:12px;font-family:var(--font-mono);font-size:11.5px;">
+          <span>Kind: <strong>${escHtml(sp.kind)}</strong> (${escHtml(sp.openinference_kind || "-")})</span>
+          <span>Status: <strong>${escHtml(sp.status)}</strong></span>
+          <span>Duration: <strong>${fmtDur(sp.duration_ms)}</strong></span>
+          <span>Offset: <strong>+${fmtDur(sp.offset_ms)}</strong></span>
+        </div>
+      </div>
+      ${opsHtml}
+      ${sp.input !== null && sp.input !== undefined ? `<div class="insp-card"><div class="insp-label">Input</div><pre class="code-block">${escHtml(fmtVal(sp.input))}</pre></div>` : ""}
+      ${sp.output !== null && sp.output !== undefined ? `<div class="insp-card"><div class="insp-label">Output</div><pre class="code-block">${escHtml(fmtVal(sp.output))}</pre></div>` : ""}
+    `;
+  }
+
+  function jumpToRawSpan(spanId) {
+    state.selectedSpanId = spanId;
+    state.view = "raw";
+    state.rawFilter = "all";
+    state.rawSearch = "";
+    $("rawSearch").value = "";
+    updateViewVisibility();
+    renderRawView();
+    const row = $("rawList").querySelector(`[data-span-id="${CSS.escape(spanId)}"]`);
+    if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
+  function updateViewVisibility() {
+    $("viewSemantic").classList.toggle("hidden", state.view !== "semantic");
+    $("viewCompact").classList.toggle("hidden", state.view !== "compact");
+    $("viewRaw").classList.toggle("hidden", state.view !== "raw");
+    $("btnExpandAll").classList.toggle("hidden", state.view !== "semantic");
+    $("viewSwitcher").querySelectorAll(".seg-btn").forEach(btn => {
+      btn.classList.toggle("active", btn.dataset.view === state.view);
+    });
+  }
+
+  function renderCurrentView() {
+    if (state.view === "semantic") renderSemanticView();
+    else if (state.view === "compact") renderCompactView();
+    else renderRawView();
+  }
+
+  function renderAll() {
+    renderSidebar();
+    renderHeader();
+    renderTimeline();
+    updateViewVisibility();
+    renderCurrentView();
+  }
+
+  // Global Events
+  $("btnSidebar").addEventListener("click", () => {
+    $("sidebar").classList.toggle("collapsed");
+    setTimeout(drawEdges, 220);
+  });
+
+  $("viewSwitcher").querySelectorAll(".seg-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      state.view = btn.dataset.view;
+      updateViewVisibility();
+      renderCurrentView();
+    });
+  });
+
+  $("btnExpandAll").addEventListener("click", () => {
+    const t = currentTrace();
+    if (!t) return;
+    state.allExpanded = !state.allExpanded;
+    state.expandedNodes.clear();
+    if (state.allExpanded) {
+      for (const n of (t.hierarchy?.nodes || [])) state.expandedNodes.add(n.node_id);
+    }
+    renderHeader();
+    renderSemanticView();
+  });
+
+  $("rawSearch").addEventListener("input", (e) => {
+    state.rawSearch = e.target.value;
+    renderRawView();
+  });
+
+  document.querySelectorAll(".filter-chip").forEach(chip => {
+    chip.addEventListener("click", () => {
+      state.rawFilter = chip.dataset.kind;
+      document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("active", c === chip));
+      renderRawView();
+    });
+  });
+
+  $("btnRawJsonToggle").addEventListener("click", () => {
+    state.showRawJson = !state.showRawJson;
+    $("btnRawJsonToggle").textContent = state.showRawJson ? "Formatted" : "Raw JSON";
+    renderInspector();
+  });
+
+  window.addEventListener("resize", () => requestAnimationFrame(drawEdges));
+  new ResizeObserver(() => requestAnimationFrame(drawEdges)).observe($("mindmapStage"));
+
+  renderAll();
+})();
+</script>
+</body>
+</html>
