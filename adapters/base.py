@@ -151,16 +151,23 @@ def classify_command(seg: str) -> Tuple[str, str, str]:
     first = tokens[0].split("/")[-1]
     two = f"{first} {tokens[1]}" if len(tokens) > 1 else first
 
-    # Extract a likely target path/file
+    # Extract a likely target path/file (skip CLI flags)
     target = ""
     for tok in tokens[1:]:
-        if tok.startswith("-"):
+        cleaned_tok = tok.strip("'\"")
+        if not cleaned_tok or cleaned_tok.startswith("-"):
             continue
-        if "/" in tok or "." in tok or tok.endswith(".sh") or tok.endswith(".py"):
-            target = tok.strip("'\"")[:80]
+        if cleaned_tok in ("&&", "||", "|", ";", ">", ">>", "2>&1", "2>/dev/null"):
+            continue
+        if "/" in cleaned_tok or "." in cleaned_tok:
+            target = cleaned_tok[:80]
             break
-    if not target and len(tokens) > 1:
-        target = tokens[1].strip("'\"")[:60]
+    if not target:
+        for tok in tokens[1:]:
+            cleaned_tok = tok.strip("'\"")
+            if cleaned_tok and not cleaned_tok.startswith("-") and cleaned_tok not in ("&&", "||", "|", ";", ">", ">>", "2>&1"):
+                target = cleaned_tok[:60]
+                break
 
     # Classify
     if first == "cd":

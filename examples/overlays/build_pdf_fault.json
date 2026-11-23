@@ -1,0 +1,332 @@
+{
+  "title": "简历编译脚本故障排查与中英排版迭代",
+  "subtitle": "Codex 真实会话 · 21 轮交互 · 定位 build-pdf.sh 路径/引擎故障并完成中英文简历排版交付",
+  "scenario": "fault_reproduction",
+  "depth": 3,
+  "level_labels": ["阶段 (L1)", "任务 (L2)", "意图 (L3)"],
+  "nodes": [
+    {
+      "node_id": "L1_0", "level": 1, "parent_id": null,
+      "title": "定位并修复编译脚本故障",
+      "summary": "复现 build-pdf.sh 编译失败根因，修正项目路径并由 pdfLaTeX 切换至 Docker XeLaTeX，验证中英文双版构建通过。",
+      "bullets": ["接收用户修复指令", "排查脚本错误路径与编译引擎", "改造脚本并验证任意目录调用"],
+      "outcome": "根因确认：原脚本指向错误论文仓库且误用 pdfLaTeX；改用 Docker XeLaTeX 后中英文 PDF 均成功编译。",
+      "actor": "mixed", "category": "debug", "status": "ok",
+      "metrics": {"根因数": "2 处", "验证结果": "中英双版通过"}
+    },
+    {
+      "node_id": "L1_1", "level": 1, "parent_id": null,
+      "title": "引入照片页眉并提交仓库",
+      "summary": "调研学术简历模板并集成右置照片页眉，随后配置 .gitignore 忽略 LaTeX 中间产物并完成 Git 提交。",
+      "bullets": ["搜索带照片 LaTeX 模板参考", "改造页眉为左文右图布局", "配置 .gitignore 并提交首版"],
+      "outcome": "中英文简历均完成照片页眉集成且编译无报错，仓库保持干净。",
+      "actor": "mixed", "category": "edit", "status": "ok"
+    },
+    {
+      "node_id": "L1_2", "level": 1, "parent_id": null,
+      "title": "重构教育与论文排版结构",
+      "summary": "与用户多轮交互打磨 Research Interests、Education 顺序、精选/全量论文排序及会议位置，经历一次撤回与一次中断重说。",
+      "bullets": ["调整研究方向与精选论文列表", "撤回不佳排版并补充审稿经历", "按作者位次全量重排论文并验证两页分页"],
+      "outcome": "收敛出清晰的两页学术简历结构，保留全部论文并按作者位次排序。",
+      "actor": "mixed", "category": "edit", "status": "ok",
+      "metrics": {"交互轮次": "6 轮", "页数控制": "2 页"}
+    },
+    {
+      "node_id": "L1_3", "level": 1, "parent_id": null,
+      "title": "探索主题配色与精修头像",
+      "summary": "依次试验暗金与 CUHK 官方紫主题色，结合视觉裁剪优化个人真实照片构图与页眉垂直对齐。",
+      "bullets": ["对比暗金 #8A6D2F 与 CUHK 紫 #750F6D", "视觉裁剪头像为头肩构图", "微调头像框线与垂直基线"],
+      "outcome": "确立 CUHK 紫主色调并完成自然协调的头肩照片排版。",
+      "actor": "mixed", "category": "optimize", "status": "ok",
+      "metrics": {"主题色": "CUHK 紫 #750F6D"}
+    },
+    {
+      "node_id": "L1_4", "level": 1, "parent_id": null,
+      "title": "收敛奖项强调色视觉方案",
+      "summary": "围绕 Distinguished Paper 奖项强调方式进行 4 轮快速 A/B 试错（金色细框 → 纯金色字体 → 暗金 → 黑色会议+紫色奖项），最终定稿。",
+      "bullets": ["测试双强调色与金色细框方案", "撤回过度突兀的边框改为暗金字体", "最终定稿黑色会议名+紫色奖项高亮"],
+      "outcome": "去除视觉噪音，奖项突出且与全局 CUHK 紫风格统一。",
+      "actor": "mixed", "category": "optimize", "status": "ok"
+    },
+    {
+      "node_id": "L1_5", "level": 1, "parent_id": null,
+      "title": "同步中文版并收尾交付",
+      "summary": "将全部最新排版、配色与照片方案同步至中文简历，并补充微信号 hyjack-0 完成最终双版校验。",
+      "bullets": ["同步视觉规范与内容至中文版", "中英双版补充微信号 hyjack-0", "最终两页分页与渲染核验"],
+      "outcome": "中英文两版简历均稳定控制在两页以内，全部用户需求闭环。",
+      "actor": "mixed", "category": "verify", "status": "ok",
+      "metrics": {"交付产物": "EN + ZH PDF"}
+    },
+
+    {
+      "node_id": "L2_0", "level": 2, "parent_id": "L1_0",
+      "title": "排查构建脚本故障根因",
+      "summary": "读取仓库结构与 build-pdf.sh，定位脚本指向错误目录及引擎不兼容问题。",
+      "outcome": "确认需改为当前目录相对路径并切换 XeLaTeX。",
+      "actor": "mixed", "category": "debug", "status": "ok"
+    },
+    {
+      "node_id": "L2_1", "level": 2, "parent_id": "L1_0",
+      "title": "修复脚本并回归验证编译",
+      "summary": "重写 build-pdf.sh 使用 Docker XeLaTeX，测试从仓库内外目录调用并核对产出 PDF。",
+      "outcome": "中英文 PDF 正常生成，支持任意工作目录执行。",
+      "actor": "agent", "category": "verify", "status": "ok"
+    },
+    {
+      "node_id": "L2_2", "level": 2, "parent_id": "L1_1",
+      "title": "调研并集成照片页眉布局",
+      "summary": "参考 Bill Ryan 模板实现左文右图页眉，验证 PDF 渲染效果。",
+      "outcome": "照片页眉集成成功。",
+      "actor": "mixed", "category": "edit", "status": "ok"
+    },
+    {
+      "node_id": "L2_3", "level": 2, "parent_id": "L1_1",
+      "title": "配置忽略规则并 Git 提交",
+      "summary": "添加 .gitignore 忽略 LaTeX 中间文件与 PDF 产物，提交阶段性成果。",
+      "outcome": "完成首个干净版本提交。",
+      "actor": "mixed", "category": "execute", "status": "ok"
+    },
+    {
+      "node_id": "L2_4", "level": 2, "parent_id": "L1_2",
+      "title": "优化研究方向与论文试错",
+      "summary": "回应用户对模板与排版的反馈，调整 Research Interests 与论文列表，并按要求撤回不佳样式。",
+      "outcome": "恢复原论文基础结构并补充 EuroSys'27 审稿经历。",
+      "actor": "mixed", "category": "edit", "status": "ok"
+    },
+    {
+      "node_id": "L2_5", "level": 2, "parent_id": "L1_2",
+      "title": "重排教育背景与全量论文",
+      "summary": "处理用户中途打断后的完整需求：置顶加粗 SYSU 超算队、调整 GPA、按作者位次全量排布论文。",
+      "outcome": "英文简历稳定为 2 页，信息层级清晰。",
+      "actor": "mixed", "category": "edit", "status": "ok"
+    },
+    {
+      "node_id": "L2_6", "level": 2, "parent_id": "L1_2",
+      "title": "微调论文条目行距与顺序",
+      "summary": "经两轮用户视觉评审，先试会议在前方案，再回退为「标题→作者→会议」并优化行距。",
+      "outcome": "论文块视觉节奏达到用户预期。",
+      "actor": "mixed", "category": "optimize", "status": "ok"
+    },
+    {
+      "node_id": "L2_7", "level": 2, "parent_id": "L1_3",
+      "title": "主题色对比（暗金 vs 紫）",
+      "summary": "先后将标题与会议色改为暗金与 CUHK 官方紫并重新编译预览。",
+      "outcome": "选定 CUHK 紫 #750F6D。",
+      "actor": "mixed", "category": "optimize", "status": "ok"
+    },
+    {
+      "node_id": "L2_8", "level": 2, "parent_id": "L1_3",
+      "title": "真实头像视觉裁剪与对齐",
+      "summary": "裁剪本地真实头像为头肩构图并替换占位图，调整垂直基线使之与姓名齐平。",
+      "outcome": "头像构图与页眉水平线协调一致。",
+      "actor": "mixed", "category": "edit", "status": "ok"
+    },
+    {
+      "node_id": "L2_9", "level": 2, "parent_id": "L1_4",
+      "title": "双强调色与金色细框试验",
+      "summary": "探索双强调色方案，尝试仅对 Distinguished 字样加金色细框，并撤回 ASC 条目修改。",
+      "outcome": "细框视觉过重，决定进一步收敛。",
+      "actor": "mixed", "category": "optimize", "status": "ok"
+    },
+    {
+      "node_id": "L2_10", "level": 2, "parent_id": "L1_4",
+      "title": "去框改色并最终定稿",
+      "summary": "依次去掉细框改暗金字体、微调 Research Interests 间距，最终定稿黑色会议+紫色奖项。",
+      "outcome": "视觉层次克制清晰，英文版定稿。",
+      "actor": "mixed", "category": "verify", "status": "ok"
+    },
+    {
+      "node_id": "L2_11", "level": 2, "parent_id": "L1_5",
+      "title": "同步中文简历与补充微信",
+      "summary": "将最新紫色主题与照片排版同步至中文简历，并给中英文版本统一补充微信号。",
+      "outcome": "中英双版均通过最终编译与两页检查。",
+      "actor": "mixed", "category": "verify", "status": "ok"
+    },
+
+    {
+      "node_id": "L3_0", "level": 3, "parent_id": "L2_0",
+      "title": "用户发起构建脚本修复",
+      "summary": "用户要求修正 build-pdf.sh 以编译中英文版个人简历。",
+      "bullets": ["输入目标：修正 build-pdf.sh 编译中英文简历"],
+      "outcome": "明确故障修复任务边界。",
+      "actor": "user", "category": "user_input", "status": "ok",
+      "span_refs": ["sp_0000"]
+    },
+    {
+      "node_id": "L3_1", "level": 3, "parent_id": "L2_0",
+      "title": "检查仓库文件与原脚本",
+      "summary": "读取目录结构、build-pdf.sh 及 LaTeX 源码，定位脚本路径错误与引擎冲突。",
+      "bullets": ["查看简历源文件与目录布局", "读取 build-pdf.sh 发现指向旧论文路径", "确认简历依赖 XeLaTeX 而非 pdfLaTeX"],
+      "outcome": "定位双根因：错误工作路径 + 编译引擎不匹配。",
+      "actor": "agent", "category": "debug", "status": "ok",
+      "span_refs": ["sp_0001", "sp_0002", "sp_0003", "sp_0004", "sp_0005", "sp_0006", "sp_0007"]
+    },
+    {
+      "node_id": "L3_2", "level": 3, "parent_id": "L2_1",
+      "title": "改写脚本切至 XeLaTeX",
+      "summary": "更新 build-pdf.sh 指向正确目录并改用 Docker XeLaTeX 编译中英文版。",
+      "bullets": ["修改 build-pdf.sh 路径解析", "切换编译命令为 XeLaTeX"],
+      "outcome": "脚本改造完成并启动首次全量编译。",
+      "actor": "agent", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0008", "sp_0009", "sp_0010", "sp_0011"]
+    },
+    {
+      "node_id": "L3_3", "level": 3, "parent_id": "L2_1",
+      "title": "验证双版 PDF 与任意目录",
+      "summary": "等待 Docker 编译完成，检查日志与生成 PDF，验证从其他目录调用脚本同样成功。",
+      "bullets": ["轮询等待 Docker 编译结束", "检查 resume.pdf 与中文版体积及日志", "验证跨目录调用稳定性"],
+      "outcome": "中英文 PDF 编译全部通过。",
+      "actor": "agent", "category": "verify", "status": "ok",
+      "span_refs": ["sp_0012", "sp_0013", "sp_0014", "sp_0015", "sp_0016", "sp_0017"]
+    },
+    {
+      "node_id": "L3_4", "level": 3, "parent_id": "L2_2",
+      "title": "用户要求加入简历照片",
+      "summary": "用户希望搜索合适简历模板并在简历中加入个人照片。",
+      "outcome": "触发模板调研与页眉改造。",
+      "actor": "user", "category": "user_input", "status": "ok",
+      "span_refs": ["sp_0018"]
+    },
+    {
+      "node_id": "L3_5", "level": 3, "parent_id": "L2_2",
+      "title": "调研模板并集成右置照片",
+      "summary": "参考 Bill Ryan 模板改造中英文简历页眉为左文右图，重新编译并检查页面渲染。",
+      "bullets": ["检索带照片 LaTeX 简历模板", "修改中英 tex 页眉布局", "编译并用 pdfinfo/pdftoppm 检查输出"],
+      "outcome": "双版照片页眉渲染正常。",
+      "actor": "agent", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0019", "sp_0020", "sp_0021", "sp_0022", "sp_0023", "sp_0024", "sp_0025", "sp_0026", "sp_0027", "sp_0028", "sp_0029", "sp_0030"]
+    },
+    {
+      "node_id": "L3_6", "level": 3, "parent_id": "L2_3",
+      "title": "用户指令忽略产物并提交",
+      "summary": "用户要求 gitignore 所有编译中间产物并提交一个版本。",
+      "outcome": "进入仓库整理流程。",
+      "actor": "user", "category": "user_input", "status": "ok",
+      "span_refs": ["sp_0031"]
+    },
+    {
+      "node_id": "L3_7", "level": 3, "parent_id": "L2_3",
+      "title": "写入 .gitignore 并提交",
+      "summary": "配置忽略规则过滤 aux/log/pdf 中间文件，执行 git commit 提交构建脚本与照片布局。",
+      "outcome": "版本提交完成。",
+      "actor": "agent", "category": "execute", "status": "ok",
+      "span_refs": ["sp_0032", "sp_0033", "sp_0034", "sp_0035", "sp_0036", "sp_0037", "sp_0038"]
+    },
+    {
+      "node_id": "L3_8", "level": 3, "parent_id": "L2_4",
+      "title": "探讨模板并精简研究方向",
+      "summary": "用户询问更好看模板后决定沿用当前框架，要求优化照片间距、精简研究方向并突出精选论文。",
+      "bullets": ["讨论现代学术简历风格选项", "调整页眉间距与 Research Interests", "加入 EuroSys 2027 在投稿件并编译"],
+      "outcome": "完成首次内容精简与排版调整。",
+      "actor": "mixed", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0039", "sp_0040", "sp_0041", "sp_0042", "sp_0043", "sp_0044", "sp_0045", "sp_0046", "sp_0047", "sp_0048"]
+    },
+    {
+      "node_id": "L3_9", "level": 3, "parent_id": "L2_4",
+      "title": "撤回论文排版补审稿经历",
+      "summary": "用户认为新论文排版不好看要求撤回，并在 Sub-Reviewer 中补充 EuroSys 2027。",
+      "outcome": "恢复原论文条目样式并更新审稿经历。",
+      "actor": "mixed", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0049", "sp_0050", "sp_0051", "sp_0052", "sp_0053", "sp_0054", "sp_0055"]
+    },
+    {
+      "node_id": "L3_10", "level": 3, "parent_id": "L2_5",
+      "title": "用户中断并提出全量重排",
+      "summary": "T07 短句中断后，用户在 T08 给出完整教育与论文改版要求（置顶超算队、GPA 4.0、全量论文按位次排）。",
+      "outcome": "明确全量内容重构规范。",
+      "actor": "user", "category": "user_input", "status": "ok",
+      "span_refs": ["sp_0056", "sp_0057", "sp_0058"]
+    },
+    {
+      "node_id": "L3_11", "level": 3, "parent_id": "L2_5",
+      "title": "补齐项目并重排两页简历",
+      "summary": "检索本地 HYJACK 项目补齐经历，重写 Education 与全量 Publications，编译并逐页检查分页。",
+      "bullets": ["扫描 workspace 中 HYJACK 开源项目", "更新教育经历与全部论文排序", "编译并验证两页视觉平衡"],
+      "outcome": "英文简历完整呈现全部论文且保持 2 页。",
+      "actor": "agent", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0059", "sp_0060", "sp_0061", "sp_0062", "sp_0063", "sp_0064", "sp_0065", "sp_0066", "sp_0067", "sp_0068", "sp_0069", "sp_0070", "sp_0071", "sp_0072", "sp_0073", "sp_0074", "sp_0075", "sp_0076", "sp_0077"]
+    },
+    {
+      "node_id": "L3_12", "level": 3, "parent_id": "L2_6",
+      "title": "试改会议前置与作者缩字",
+      "summary": "按用户建议试验「会议名在前、标题居中、作者缩一号」的论文排版并重编。",
+      "outcome": "产出对比版本供用户审阅。",
+      "actor": "mixed", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0078", "sp_0079", "sp_0080", "sp_0081", "sp_0082", "sp_0083", "sp_0084", "sp_0085"]
+    },
+    {
+      "node_id": "L3_13", "level": 3, "parent_id": "L2_6",
+      "title": "回归标题优先并优化行距",
+      "summary": "用户审阅后改回「标题→作者→会议」结构并精调条目行距，重新编译验收。",
+      "outcome": "确定论文排版最终骨架。",
+      "actor": "mixed", "category": "optimize", "status": "ok",
+      "span_refs": ["sp_0086", "sp_0087", "sp_0088", "sp_0089", "sp_0090", "sp_0091", "sp_0092", "sp_0093"]
+    },
+    {
+      "node_id": "L3_14", "level": 3, "parent_id": "L2_7",
+      "title": "试验暗金与 CUHK 紫配色",
+      "summary": "先后将强调色改为暗金 #8A6D2F 与参考官方规范的 CUHK 紫 #750F6D 并编译对比。",
+      "bullets": ["T11: 切换章节与会议为暗金色 #8A6D2F", "T12: 查阅中大色彩规范切换为 CUHK 紫 #750F6D"],
+      "outcome": "确定 CUHK 紫作为主品牌色。",
+      "actor": "mixed", "category": "optimize", "status": "ok",
+      "span_refs": ["sp_0094", "sp_0095", "sp_0096", "sp_0097", "sp_0098", "sp_0099", "sp_0100", "sp_0101", "sp_0102", "sp_0103", "sp_0104", "sp_0105", "sp_0106"]
+    },
+    {
+      "node_id": "L3_15", "level": 3, "parent_id": "L2_8",
+      "title": "视觉裁剪真实照片并替换",
+      "summary": "读取本地照片并裁剪多余天空与下半身留白为标准头肩构图，替换中英文简历头像。",
+      "outcome": "真实头像上线，保留原图备份。",
+      "actor": "mixed", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0107", "sp_0108", "sp_0109", "sp_0110", "sp_0111", "sp_0112", "sp_0113", "sp_0114", "sp_0115", "sp_0116"]
+    },
+    {
+      "node_id": "L3_16", "level": 3, "parent_id": "L2_8",
+      "title": "微调头像框线与垂直基线",
+      "summary": "解决用户反馈的「头像高出姓名水平线」问题，下移对齐并增加柔和边框修饰。",
+      "outcome": "页眉左右视觉重心对齐。",
+      "actor": "mixed", "category": "optimize", "status": "ok",
+      "span_refs": ["sp_0117", "sp_0118", "sp_0119", "sp_0120", "sp_0121", "sp_0122", "sp_0123", "sp_0124", "sp_0125", "sp_0126"]
+    },
+    {
+      "node_id": "L3_17", "level": 3, "parent_id": "L2_9",
+      "title": "试验双强调色与金色细框",
+      "summary": "按用户要求引入双强调色并仅对 Distinguished 字样加金色细框，同时撤回 ASC 改动。",
+      "bullets": ["T15: 引入紫+金双强调色方案", "T16: 改为仅对 Distinguished 加金色细框并撤回 ASC"],
+      "outcome": "完成细框效果预览。",
+      "actor": "mixed", "category": "optimize", "status": "ok",
+      "span_refs": ["sp_0127", "sp_0128", "sp_0129", "sp_0130", "sp_0131", "sp_0132", "sp_0133", "sp_0134", "sp_0135", "sp_0136", "sp_0137", "sp_0138", "sp_0139", "sp_0140", "sp_0141", "sp_0142", "sp_0143", "sp_0144", "sp_0145"]
+    },
+    {
+      "node_id": "L3_18", "level": 3, "parent_id": "L2_10",
+      "title": "去除细框改用暗金字体",
+      "summary": "去掉过于醒目的金色边框改为纯暗金文字，并将 Research Interests 上移 2mm。",
+      "outcome": "视觉更清爽，间距更紧凑。",
+      "actor": "mixed", "category": "optimize", "status": "ok",
+      "span_refs": ["sp_0146", "sp_0147", "sp_0148", "sp_0149", "sp_0150", "sp_0151", "sp_0152", "sp_0153", "sp_0154", "sp_0155", "sp_0156", "sp_0157", "sp_0158", "sp_0159", "sp_0160", "sp_0161", "sp_0162"]
+    },
+    {
+      "node_id": "L3_19", "level": 3, "parent_id": "L2_10",
+      "title": "定稿黑会议名+紫奖项",
+      "summary": "会议名称回归黑色，仅将 ACM SIGSOFT Distinguished Paper Award 整段标为 CUHK 紫并编译确认。",
+      "outcome": "英文简历视觉风格最终定稿。",
+      "actor": "mixed", "category": "verify", "status": "ok",
+      "span_refs": ["sp_0163", "sp_0164", "sp_0165", "sp_0166", "sp_0167", "sp_0168", "sp_0169", "sp_0170"]
+    },
+    {
+      "node_id": "L3_20", "level": 3, "parent_id": "L2_11",
+      "title": "同步全部改动至中文简历",
+      "summary": "将最新照片、CUHK 紫标题、论文排版与内容同步更新至中文版，论文标题作者保留英文。",
+      "outcome": "中文版编译通过且控制在两页。",
+      "actor": "mixed", "category": "edit", "status": "ok",
+      "span_refs": ["sp_0171", "sp_0172", "sp_0173", "sp_0174", "sp_0175", "sp_0176", "sp_0177", "sp_0178", "sp_0179", "sp_0180", "sp_0181"]
+    },
+    {
+      "node_id": "L3_21", "level": 3, "parent_id": "L2_11",
+      "title": "双版补充微信号并终验",
+      "summary": "在中英文简历联系方式中加入微信号 hyjack-0，重新编译并确认双版均为两页。",
+      "outcome": "最终交付完成。",
+      "actor": "mixed", "category": "verify", "status": "ok",
+      "span_refs": ["sp_0182", "sp_0183", "sp_0184", "sp_0185", "sp_0186", "sp_0187", "sp_0188"]
+    }
+  ]
+}

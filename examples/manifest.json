@@ -1,0 +1,22 @@
+{
+  "traces": [
+    {
+      "source": "/home/hyjack/.codex/sessions/2026/11/11/rollout-2026-11-11T13-29-19-01a1c915-02e7-75d3-ae28-2b4e73ffce49.jsonl",
+      "harness": "codex",
+      "scenario": "fault_reproduction",
+      "overlay": "examples/overlays/build_pdf_fault.json"
+    },
+    {
+      "source": "/home/hyjack/.codex/sessions/2026/10/09/rollout-2026-10-09T10-18-55-01a11e74-d646-7840-88bf-aa0bca32da3c.jsonl",
+      "harness": "codex",
+      "scenario": "performance_optimization",
+      "overlay": "examples/overlays/cpelide_perf.json"
+    },
+    {
+      "source": "/home/hyjack/.claude/projects/-tmp-multica-task-2992351586-clash-agent-5im3r21a/7a11013d-e3a1-4173-ba54-9fba2ff5f224.jsonl",
+      "harness": "claude_code",
+      "scenario": "general",
+      "overlay": "examples/overlays/claude_multica.json"
+    }
+  ]
+}

@@ -168,13 +168,13 @@
 
   /* 3-Column Semantic Mind-Map View */
   .semantic-scroll {
-    flex: 1 1 auto; overflow: auto; position: relative; padding: 14px 20px 40px 20px;
+    flex: 1 1 auto; overflow: auto; position: relative; padding: 14px 22px 48px 22px;
   }
   .mindmap-stage {
     position: relative;
     display: grid;
-    grid-template-columns: minmax(210px, 1fr) minmax(240px, 1.12fr) minmax(260px, 1.25fr);
-    column-gap: 54px;
+    grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.08fr) minmax(260px, 1.18fr);
+    column-gap: 56px;
     align-items: start;
     min-height: 100%;
   }
@@ -183,17 +183,18 @@
     pointer-events: none; z-index: 1; overflow: visible;
   }
   .edge-path {
-    fill: none; stroke: #CBD5E1; stroke-width: 1.4;
+    fill: none; stroke: #CBD5E1; stroke-width: 1.45;
     transition: stroke 0.16s, stroke-width 0.16s, opacity 0.16s;
   }
-  .edge-path.dim { opacity: 0.18; }
-  .edge-path.active { stroke: #2563EB; stroke-width: 2.2; opacity: 0.95; }
+  .edge-path.dim { opacity: 0.14; }
+  .edge-path.active { stroke: #2563EB; stroke-width: 2.3; opacity: 0.96; }
 
-  .sem-col { position: relative; z-index: 2; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .sem-col { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; }
+  .col-body { position: relative; width: 100%; }
   .col-header {
     position: sticky; top: 0; z-index: 10;
-    background: rgba(248, 250, 252, 0.92); backdrop-filter: blur(6px);
-    padding: 4px 2px 8px 2px; margin-bottom: 2px;
+    background: rgba(248, 250, 252, 0.94); backdrop-filter: blur(8px);
+    padding: 4px 2px 8px 2px; margin-bottom: 10px;
     display: flex; align-items: center; justify-content: space-between;
     border-bottom: 1px solid var(--border);
   }
@@ -202,7 +203,7 @@
 
   /* Semantic Node Card */
   .node-card {
-    position: relative;
+    position: absolute; left: 0; right: 0;
     background: var(--bg-surface);
     border: 1px solid var(--border);
     border-radius: 8px;
@@ -212,7 +213,7 @@
     justify-content: center;
     padding: 7px 14px 7px 12px;
     cursor: pointer;
-    transition: border-color 0.15s, box-shadow 0.15s, opacity 0.18s, transform 0.12s;
+    transition: border-color 0.15s, box-shadow 0.15s, opacity 0.18s;
     overflow: hidden;
   }
   .node-card::before {
@@ -399,6 +400,7 @@
       <button class="seg-btn" data-view="raw">原始 Trace</button>
     </div>
 
+    <button class="action-btn hidden" id="btnFocusBranch" title="仅显示当前选中节点的血缘分支">聚焦分支</button>
     <button class="action-btn" id="btnExpandAll" title="展开或收起全部节点详情">展开详情</button>
   </header>
 
@@ -507,6 +509,8 @@
     traceIdx: 0,
     view: "semantic", // semantic | compact | raw
     selectedNodeId: null,
+    focusBranch: false,
+    levelOffset: 0, // 0 => L1-L3, 1 => L2-L4 (for depth=4)
     expandedNodes: new Set(),
     allExpanded: false,
     rawFilter: "all",
@@ -514,6 +518,26 @@
     selectedSpanId: null,
     showRawJson: false,
   };
+
+  function applyHashState() {
+    const raw = (window.location.hash || "").replace(/^#/, "");
+    if (!raw) return;
+    const params = new URLSearchParams(raw);
+    if (params.has("trace")) {
+      const idx = Number(params.get("trace"));
+      if (!Number.isNaN(idx) && idx >= 0 && idx < bundle.traces.length) state.traceIdx = idx;
+    }
+    if (params.has("view")) {
+      const v = params.get("view");
+      if (["semantic", "compact", "raw"].includes(v)) state.view = v;
+    }
+    if (params.has("select")) state.selectedNodeId = params.get("select") || null;
+    if (params.has("focus")) state.focusBranch = params.get("focus") === "1";
+    if (params.has("expand")) {
+      state.expandedNodes = new Set((params.get("expand") || "").split(",").filter(Boolean));
+    }
+    if (params.has("span")) state.selectedSpanId = params.get("span") || null;
+  }
 
   const $ = (id) => document.getElementById(id);
 
@@ -551,21 +575,26 @@
 
   function computeNodeScale(nodesInLevel) {
     const durs = nodesInLevel.map(n => Math.max(0, n.duration_ms || 0)).sort((a, b) => a - b);
+    const minD = durs.length ? durs[0] : 0;
     const maxD = durs.length ? Math.max(durs[durs.length - 1], 1) : 1;
-    const p75 = durs.length ? Math.max(durs[Math.floor(durs.length * 0.75)], 100) : 1000;
-    return { maxD, p75 };
+    const span = Math.max(maxD - minD, 1);
+    const med = durs.length ? durs[Math.floor(durs.length * 0.5)] : 0;
+    const ref = Math.max((med - minD) * 0.8, span * 0.12, 200);
+    return { minD, maxD, span, ref };
   }
 
-  function calcHeight(dur, scale, baseH = 46) {
+  function calcHeight(dur, scale, baseH = 44) {
     const d = Math.max(0, dur || 0);
-    const ratio = Math.log1p(d / scale.p75) / Math.log1p(scale.maxD / scale.p75);
+    if (scale.maxD <= scale.minD + 1) return baseH;
+    const ratio = Math.log1p(Math.max(0, d - scale.minD) / scale.ref) / Math.log1p(scale.span / scale.ref);
     const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
-    return Math.round(baseH * (1 + 2 * clamped)); // strictly 1x .. 3x
+    return Math.round(baseH * (1 + 2 * clamped)); // strictly 1x .. 3x (44px .. 132px)
   }
 
   function calcHeatAlpha(dur, scale) {
     const d = Math.max(0, dur || 0);
-    const ratio = Math.log1p(d / (scale.p75 * 0.5)) / Math.log1p(scale.maxD / (scale.p75 * 0.5));
+    if (scale.maxD <= scale.minD + 1) return "0.140";
+    const ratio = Math.log1p(Math.max(0, d - scale.minD) / (scale.ref * 0.7)) / Math.log1p(scale.span / (scale.ref * 0.7));
     const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
     return (0.06 + 0.86 * clamped).toFixed(3);
   }
@@ -748,20 +777,31 @@
   function renderSemanticView() {
     const t = currentTrace();
     if (!t) return;
-    const nodes = t.hierarchy?.nodes || [];
+    const allNodes = t.hierarchy?.nodes || [];
     const labels = t.hierarchy?.level_labels || ["阶段 (L1)", "任务 (L2)", "意图 (L3)"];
-    const lineageSet = getLineageSet(nodes, state.selectedNodeId);
+    const lineageSet = getLineageSet(allNodes, state.selectedNodeId);
+    const visibleNodes = (state.focusBranch && lineageSet)
+      ? allNodes.filter(n => lineageSet.has(n.node_id))
+      : allNodes;
 
-    for (let lvl = 1; lvl <= 3; lvl++) {
-      const col = $(`col${lvl}`);
-      const lvlNodes = nodes.filter(n => n.level === lvl);
-      const scale = computeNodeScale(lvlNodes);
+    const btnFocus = $("btnFocusBranch");
+    btnFocus.classList.toggle("hidden", state.view !== "semantic" || !state.selectedNodeId);
+    btnFocus.textContent = state.focusBranch ? "显示全部分支" : "聚焦分支";
+
+    const lvlStart = 1 + state.levelOffset;
+    for (let i = 0; i < 3; i++) {
+      const lvl = lvlStart + i;
+      const col = $(`col${i + 1}`);
+      const lvlNodes = visibleNodes.filter(n => n.level === lvl);
+      const scale = computeNodeScale(allNodes.filter(n => n.level === lvl));
       col.innerHTML = `
         <div class="col-header">
           <span class="col-title">${escHtml(labels[lvl - 1] || ("L" + lvl))}</span>
           <span class="col-count">${lvlNodes.length}</span>
         </div>
-        ${lvlNodes.map(n => renderNodeCardHtml(n, scale, lineageSet)).join("")}
+        <div class="col-body" id="colBody${i + 1}">
+          ${lvlNodes.map(n => renderNodeCardHtml(n, scale, lineageSet)).join("")}
+        </div>
       `;
     }
 
@@ -780,7 +820,6 @@
           renderSemanticView();
           return;
         }
-        // Toggle select; clicking already selected card toggles expand
         if (state.selectedNodeId === nid) {
           if (state.expandedNodes.has(nid)) state.expandedNodes.delete(nid);
           else state.expandedNodes.add(nid);
@@ -792,7 +831,60 @@
       });
     });
 
+    layoutMindmapColumns(visibleNodes, lvlStart);
     requestAnimationFrame(drawEdges);
+  }
+
+  function layoutMindmapColumns(visibleNodes, lvlStart) {
+    const GAP = 9;
+    const GROUP_EXTRA_GAP = 10;
+    const pos = new Map(); // node_id -> { top, height, center }
+
+    // 1. Place rightmost visible column (lvlStart + 2) top-to-bottom with subtle parent-group gaps
+    const rightLvl = lvlStart + 2;
+    const rightNodes = visibleNodes.filter(n => n.level === rightLvl);
+    let y = 0;
+    let prevParent = null;
+    for (const n of rightNodes) {
+      const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
+      if (!el) continue;
+      if (prevParent !== null && n.parent_id !== prevParent) y += GROUP_EXTRA_GAP;
+      el.style.top = `${y}px`;
+      const h = el.offsetHeight || 44;
+      pos.set(n.node_id, { top: y, height: h, center: y + h / 2 });
+      y += h + GAP;
+      prevParent = n.parent_id;
+    }
+    let maxColH = y;
+
+    // 2. Place middle and left columns aligned to the vertical center of their visible children
+    for (let lvl = lvlStart + 1; lvl >= lvlStart; lvl--) {
+      const colNodes = visibleNodes.filter(n => n.level === lvl);
+      let cursor = 0;
+      for (const n of colNodes) {
+        const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
+        if (!el) continue;
+        const h = el.offsetHeight || 44;
+        const childPos = (n.children_ids || []).map(cid => pos.get(cid)).filter(Boolean);
+        let desiredTop = cursor;
+        if (childPos.length) {
+          const minC = childPos[0].top;
+          const maxC = childPos[childPos.length - 1].top + childPos[childPos.length - 1].height;
+          desiredTop = (minC + maxC) / 2 - h / 2;
+        }
+        const top = Math.max(cursor, Math.round(desiredTop));
+        el.style.top = `${top}px`;
+        pos.set(n.node_id, { top, height: h, center: top + h / 2 });
+        cursor = top + h + GAP;
+      }
+      if (cursor > maxColH) maxColH = cursor;
+    }
+
+    // Set uniform height on all 3 col-body containers so scrolling & SVG match
+    for (let i = 1; i <= 3; i++) {
+      const cb = $(`colBody${i}`);
+      if (cb) cb.style.height = `${Math.max(maxColH + 24, 300)}px`;
+    }
   }
 
   function drawEdges() {
@@ -1015,6 +1107,11 @@
     });
   });
 
+  $("btnFocusBranch").addEventListener("click", () => {
+    state.focusBranch = !state.focusBranch;
+    renderSemanticView();
+  });
+
   $("btnExpandAll").addEventListener("click", () => {
     const t = currentTrace();
     if (!t) return;
@@ -1049,6 +1146,7 @@
   window.addEventListener("resize", () => requestAnimationFrame(drawEdges));
   new ResizeObserver(() => requestAnimationFrame(drawEdges)).observe($("mindmapStage"));
 
+  applyHashState();
   renderAll();
 })();
 </script>

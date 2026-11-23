@@ -1,0 +1,73 @@
+{
+  "title": "Multica / Claude 代理节点地区分类",
+  "subtitle": "Claude Code (Multica 调度) 真实会话 · 多 Harness 统一接入验证 · 单轮推理输出 JSON 地区映射",
+  "scenario": "general",
+  "depth": 3,
+  "level_labels": ["阶段 (L1)", "任务 (L2)", "意图 (L3)"],
+  "nodes": [
+    {
+      "node_id": "L1_0", "level": 1, "parent_id": null,
+      "title": "接收节点分类任务指令",
+      "summary": "Multica 调度 Claude Code 传入代理节点显示名称列表及地区分类约束（us / hk / other）。",
+      "outcome": "任务规则清晰：仅依明确线索判别，禁止编造。",
+      "actor": "user", "category": "user_input", "status": "ok"
+    },
+    {
+      "node_id": "L1_1", "level": 1, "parent_id": null,
+      "title": "逐项推理节点归属地区",
+      "summary": "模型内部思考链逐个匹配国旗、城市名与地区缩写线索。",
+      "outcome": "完成全部节点归属判定。",
+      "actor": "agent", "category": "plan", "status": "ok"
+    },
+    {
+      "node_id": "L1_2", "level": 1, "parent_id": null,
+      "title": "输出标准 JSON 分类结果",
+      "summary": "以结构化 JSON 字典返回各节点索引到 us/hk/other 的映射，供上游订阅生成消费。",
+      "outcome": "一次性通过格式校验，总耗时 ~2.1s。",
+      "actor": "agent", "category": "synthesize", "status": "ok",
+      "metrics": {"Tokens": "3.5K", "耗时": "2.1s"}
+    },
+    {
+      "node_id": "L2_0", "level": 2, "parent_id": "L1_0",
+      "title": "载入节点列表与规则",
+      "summary": "接收 Multica 任务提示词与待分类代理节点清单。",
+      "actor": "user", "category": "user_input", "status": "ok"
+    },
+    {
+      "node_id": "L2_1", "level": 2, "parent_id": "L1_1",
+      "title": "匹配地域关键词与线索",
+      "summary": "结合中英文地区名称与旗帜符号完成无幻觉推理。",
+      "actor": "agent", "category": "plan", "status": "ok"
+    },
+    {
+      "node_id": "L2_2", "level": 2, "parent_id": "L1_2",
+      "title": "返回结构化地区映射",
+      "summary": "输出严格 JSON 映射表。",
+      "actor": "agent", "category": "synthesize", "status": "ok"
+    },
+    {
+      "node_id": "L3_0", "level": 3, "parent_id": "L2_0",
+      "title": "用户传入节点分类提示",
+      "summary": "要求逐个判定节点为 us / hk / other，供美国组、香港组与通用组引用。",
+      "outcome": "明确三分类枚举与防编造约束。",
+      "actor": "user", "category": "user_input", "status": "ok",
+      "span_refs": ["sp_0000"]
+    },
+    {
+      "node_id": "L3_1", "level": 3, "parent_id": "L2_1",
+      "title": "内部思考逐项比对线索",
+      "summary": "在 thinking 块中按规则逐条核对节点名称语义。",
+      "outcome": "得出确定性分类结果。",
+      "actor": "agent", "category": "plan", "status": "ok",
+      "span_refs": ["sp_0001"]
+    },
+    {
+      "node_id": "L3_2", "level": 3, "parent_id": "L2_2",
+      "title": "输出 JSON 地区字典",
+      "summary": "输出标准 JSON 映射供下游自动化流程消费。",
+      "outcome": "分类结果直接可用。",
+      "actor": "agent", "category": "synthesize", "status": "ok",
+      "span_refs": ["sp_0002"]
+    }
+  ]
+}

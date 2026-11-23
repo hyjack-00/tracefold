@@ -1,16 +1,12 @@
 #!/usr/bin/env python3
-"""Headless Chromium screenshot & interactive state verification harness."""
+"""Headless Chromium multi-state screenshot & verification harness."""
 from __future__ import annotations
 
 import argparse
 import glob
-import json
 import os
 import subprocess
-import sys
-import time
-import urllib.request
-from typing import List, Optional
+from typing import List, Tuple
 
 
 def find_chrome() -> str:
@@ -27,9 +23,9 @@ def find_chrome() -> str:
     raise FileNotFoundError("No Chromium/Chrome binary found.")
 
 
-def capture_static(html_path: str, out_png: str, width: int = 1440, height: int = 900) -> None:
+def capture_static(html_path: str, out_png: str, width: int = 1440, height: int = 900, url_hash: str = "") -> None:
     chrome = find_chrome()
-    url = "file://" + os.path.abspath(html_path)
+    url = "file://" + os.path.abspath(html_path) + (f"#{url_hash}" if url_hash else "")
     os.makedirs(os.path.dirname(os.path.abspath(out_png)), exist_ok=True)
     cmd = [
         chrome,
@@ -54,11 +50,26 @@ def main() -> None:
     parser.add_argument("--prefix", default="iter", help="Filename prefix.")
     parser.add_argument("--width", type=int, default=1440)
     parser.add_argument("--height", type=int, default=900)
+    parser.add_argument("--suite", action="store_true", help="Capture full multi-view verification suite.")
     args = parser.parse_args()
 
-    out = os.path.join(args.out_dir, f"{args.prefix}_{args.width}x{args.height}.png")
-    capture_static(args.html, out, args.width, args.height)
-    print(f"Saved screenshot: {out} ({os.path.getsize(out) // 1024} KB)")
+    if args.suite:
+        shots: List[Tuple[str, str]] = [
+            ("semantic_fault", "trace=0&view=semantic"),
+            ("expanded_lineage", "trace=0&view=semantic&select=L1_0&expand=L1_0,L2_0,L3_1"),
+            ("compact_l1", "trace=0&view=compact"),
+            ("raw_trace", "trace=0&view=raw&span=sp_0008"),
+            ("semantic_perf", "trace=1&view=semantic&select=L1_1&expand=L1_1"),
+            ("semantic_multica", "trace=2&view=semantic"),
+        ]
+        for name, h in shots:
+            out = os.path.join(args.out_dir, f"{args.prefix}_{name}.png")
+            capture_static(args.html, out, args.width, args.height, url_hash=h)
+            print(f"Saved: {out} ({os.path.getsize(out) // 1024} KB)")
+    else:
+        out = os.path.join(args.out_dir, f"{args.prefix}_{args.width}x{args.height}.png")
+        capture_static(args.html, out, args.width, args.height)
+        print(f"Saved: {out} ({os.path.getsize(out) // 1024} KB)")
 
 
 if __name__ == "__main__":
