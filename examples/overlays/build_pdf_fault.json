@@ -159,16 +159,16 @@
       "bullets": ["查看简历源文件与目录布局", "读取 build-pdf.sh 发现指向旧论文路径", "确认简历依赖 XeLaTeX 而非 pdfLaTeX"],
       "outcome": "定位双根因：错误工作路径 + 编译引擎不匹配。",
       "actor": "agent", "category": "debug", "status": "ok",
-      "span_refs": ["sp_0001", "sp_0002", "sp_0003", "sp_0004", "sp_0005", "sp_0006", "sp_0007"]
+      "span_refs": ["sp_0001", "sp_0002", "sp_0003", "sp_0004", "sp_0005", "sp_0006", "sp_0007#op2"]
     },
     {
       "node_id": "L3_2", "level": 3, "parent_id": "L2_1",
       "title": "改写脚本切至 XeLaTeX",
-      "summary": "更新 build-pdf.sh 指向正确目录并改用 Docker XeLaTeX 编译中英文版。",
-      "bullets": ["修改 build-pdf.sh 路径解析", "切换编译命令为 XeLaTeX"],
-      "outcome": "脚本改造完成并启动首次全量编译。",
+      "summary": "更新 build-pdf.sh 指向正确目录、赋予执行权限并做语法检查（从 sp_0007 拆解），随后切换至 Docker XeLaTeX 编译。",
+      "bullets": ["修改 build-pdf.sh 路径与引擎", "chmod +x 与 bash -n 语法校验（sp_0007#op0/op1 拆解）", "启动首次全量编译"],
+      "outcome": "脚本改造与语法检查通过，进入编译验证。",
       "actor": "agent", "category": "edit", "status": "ok",
-      "span_refs": ["sp_0008", "sp_0009", "sp_0010", "sp_0011"]
+      "span_refs": ["sp_0007#op0", "sp_0007#op1", "sp_0008", "sp_0009", "sp_0010", "sp_0011"]
     },
     {
       "node_id": "L3_3", "level": 3, "parent_id": "L2_1",
@@ -206,7 +206,7 @@
     },
     {
       "node_id": "L3_7", "level": 3, "parent_id": "L2_3",
-      "title": "写入 .gitignore 并提交",
+      "title": "配置忽略规则并提交",
       "summary": "配置忽略规则过滤 aux/log/pdf 中间文件，执行 git commit 提交构建脚本与照片布局。",
       "outcome": "版本提交完成。",
       "actor": "agent", "category": "execute", "status": "ok",

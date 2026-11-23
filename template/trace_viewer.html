@@ -123,13 +123,15 @@
     border: 1px solid var(--border); display: flex; overflow: hidden; padding: 2px; gap: 2px;
   }
   .timeline-seg {
-    height: 100%; border-radius: 4px; cursor: pointer; position: relative;
+    height: 100%; min-width: 48px; border-radius: 4px; cursor: pointer; position: relative;
     display: flex; align-items: center; justify-content: center;
     font-size: 10px; font-weight: 550; color: var(--text-primary);
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis; padding: 0 6px;
     border: 1px solid rgba(220, 38, 38, 0.16);
     transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
   }
+  .timeline-seg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
+  .badge-split { background: #FFFBEB; color: #B45309; border-color: #FDE68A; font-size: 9.5px; padding: 1px 4px; }
   .timeline-seg:hover { border-color: rgba(220, 38, 38, 0.65); box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.25); z-index: 2; }
   .timeline-seg.active { border-color: var(--accent); box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.35); }
   .timeline-heat-legend { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-muted); white-space: nowrap; }
@@ -400,6 +402,7 @@
       <button class="seg-btn" data-view="raw">原始 Trace</button>
     </div>
 
+    <button class="action-btn hidden" id="btnLevelWindow" title="切换 4 级语义窗口 (L1-L3 / L2-L4)">L1–L3</button>
     <button class="action-btn hidden" id="btnFocusBranch" title="仅显示当前选中节点的血缘分支">聚焦分支</button>
     <button class="action-btn" id="btnExpandAll" title="展开或收起全部节点详情">展开详情</button>
   </header>
@@ -733,6 +736,8 @@
       ? `<span class="badge badge-user">用户</span>`
       : (n.actor === "mixed" ? `<span class="badge badge-mixed">含用户</span>` : "");
     const errBadge = n.status === "error" ? `<span class="badge badge-error">报错</span>` : "";
+    const hasSplit = (n.span_refs || []).some(r => r.includes("#op"));
+    const splitBadge = (n.level >= 3 && hasSplit) ? `<span class="badge badge-split" title="包含 1→N 原子命令拆解">1→N</span>` : "";
     const subCnt = (n.children_ids && n.children_ids.length)
       ? `<span class="node-sub-count">${n.children_ids.length}</span>`
       : (n.span_refs && n.span_refs.length ? `<span class="node-sub-count">${n.span_refs.length}s</span>` : "");
@@ -759,7 +764,7 @@
           <span class="node-chevron" data-toggle-id="${escHtml(n.node_id)}" title="展开/收起详情">▶</span>
           <span class="node-title" title="${escHtml(n.title)}">${escHtml(n.title)}</span>
           <div class="node-right-meta">
-            ${actorBadge}${errBadge}${subCnt}
+            ${actorBadge}${splitBadge}${errBadge}${subCnt}
             <span class="node-dur-text">${fmtDur(n.duration_ms)}</span>
           </div>
         </div>
@@ -787,6 +792,11 @@
     const btnFocus = $("btnFocusBranch");
     btnFocus.classList.toggle("hidden", state.view !== "semantic" || !state.selectedNodeId);
     btnFocus.textContent = state.focusBranch ? "显示全部分支" : "聚焦分支";
+
+    const depth = t.hierarchy?.depth || 3;
+    const btnLvl = $("btnLevelWindow");
+    btnLvl.classList.toggle("hidden", state.view !== "semantic" || depth <= 3);
+    btnLvl.textContent = state.levelOffset === 0 ? "窗口: L1–L3" : "窗口: L2–L4";
 
     const lvlStart = 1 + state.levelOffset;
     for (let i = 0; i < 3; i++) {
@@ -1107,9 +1117,30 @@
     });
   });
 
+  $("btnLevelWindow").addEventListener("click", () => {
+    state.levelOffset = state.levelOffset === 0 ? 1 : 0;
+    renderSemanticView();
+  });
+
   $("btnFocusBranch").addEventListener("click", () => {
     state.focusBranch = !state.focusBranch;
     renderSemanticView();
+  });
+
+  document.addEventListener("keydown", (e) => {
+    if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+    if (e.key === "Escape") {
+      state.selectedNodeId = null;
+      state.focusBranch = false;
+      renderTimeline();
+      renderCurrentView();
+    } else if (e.key === "1") {
+      state.view = "semantic"; updateViewVisibility(); renderCurrentView();
+    } else if (e.key === "2") {
+      state.view = "compact"; updateViewVisibility(); renderCurrentView();
+    } else if (e.key === "3") {
+      state.view = "raw"; updateViewVisibility(); renderCurrentView();
+    }
   });
 
   $("btnExpandAll").addEventListener("click", () => {

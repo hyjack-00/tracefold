@@ -16,7 +16,7 @@
     },
     {
       "node_id": "L1_1", "level": 1, "parent_id": null,
-      "title": "构建 ROCm/HCC 官方镜像",
+      "title": "构建 ROCm 官方镜像",
       "summary": "按官方 Dockerfile 从源码构建旧版 ROCm/HCC GPU 仿真依赖镜像，期间持续轮询监控长耗时构建过程（最主要耗时瓶颈）。",
       "bullets": ["启动官方 Docker 镜像构建", "通过 ROCR 与旧版 ROCm/HCC 工具链编译", "镜像构建成功落地"],
       "outcome": "官方仿真环境镜像构建成功，耗时占整个复现流程约 65%。",
@@ -25,7 +25,7 @@
     },
     {
       "node_id": "L1_2", "level": 1, "parent_id": null,
-      "title": "编译 GCN3_X86 gem5 仿真器",
+      "title": "编译 GCN3 gem5 仿真器",
       "summary": "在官方容器内编译修改版 gem5（GCN3_X86 目标）及 m5ops 工具，完成 GPU 隐式同步仿真器准备。",
       "bullets": ["执行仓库 setup 编译 gem5.opt", "生成 Python 参数绑定与链接", "确认 benchmark 二进制就绪"],
       "outcome": "build/GCN3_X86/gem5.opt 与 m5ops 编译通过，无报错。",
@@ -43,7 +43,7 @@
     },
     {
       "node_id": "L1_4", "level": 1, "parent_id": null,
-      "title": "共创课程 Project Proposal",
+      "title": "共创课程研究提案文档",
       "summary": "用户切入多轮讨论：评估课题可行性、起草英文 Proposal、去 AI 腔、收敛最小完整版本（仅复现+分析）并重划 5 个里程碑。",
       "bullets": ["评估作为 GPU 系统课程项目可行性", "撰写初版英文 PROJECT_PROPOSAL.md", "去防御性写作与 AI 生成感", "重构为 5 个渐进 Milestone"],
       "outcome": "形成结构紧凑、可落地的 5 阶段课程研究提案文档。",
@@ -102,7 +102,7 @@
     },
     {
       "node_id": "L2_7", "level": 2, "parent_id": "L1_4",
-      "title": "评估选题并起草 Proposal",
+      "title": "评估选题并起草提案",
       "summary": "与用户确认课程项目定位，创建去防御性写作的英文 PROJECT_PROPOSAL.md。",
       "outcome": "完成初版英文提案。",
       "actor": "mixed", "category": "plan", "status": "ok"
@@ -160,7 +160,7 @@
     },
     {
       "node_id": "L3_5", "level": 3, "parent_id": "L2_4",
-      "title": "编译 gem5.opt 与参数绑定",
+      "title": "编译 gem5 与参数绑定",
       "summary": "启动 scons 编译 build/GCN3_X86/gem5.opt，经历 Python 参数绑定生成直至链接完成。",
       "outcome": "gem5.opt 与 m5ops 均编译成功。",
       "actor": "agent", "category": "execute", "status": "ok",

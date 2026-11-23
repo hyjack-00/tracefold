@@ -286,6 +286,21 @@ def parse_claude_code_trace(
     meta["turn_count"] = max(turn_index, 1) if spans else 0
     meta["started_at"] = first_ts_str
     meta["ended_at"] = last_ts_str
+    # Attribute LLM thinking/response latency backwards from previous event (not to user prompt!)
+    for i in range(1, len(spans)):
+        cur = spans[i]
+        prev = spans[i - 1]
+        if cur["kind"] in ("reasoning", "assistant") and cur.get("duration_ms", 0) == 0:
+            if cur.get("_start_ms") is not None and prev.get("_end_ms") is not None:
+                delta = cur["_start_ms"] - prev["_end_ms"]
+                if 0 < delta <= 300_000:
+                    cur["duration_ms"] = round(delta, 2)
+                    cur["_start_ms"] = prev["_end_ms"]
+    # Keep user spans at 0ms unless explicitly timed
+    for sp in spans:
+        if sp["kind"] == "user":
+            sp["_end_ms"] = sp.get("_start_ms")
+            sp["duration_ms"] = 0.0
     computed_dur = finalize_offsets_and_durations(spans, trace_start_ms)
     meta["duration_ms"] = max(computed_dur, cost_duration_ms or 0.0)
     if not meta["subtitle"] and first_user_prompt:

@@ -45,6 +45,26 @@ def _is_system_wrapper(text: str) -> bool:
     return any(stripped.startswith(m) or m in stripped[:220] for m in _WRAPPER_MARKERS)
 
 
+def _unwrap_codex_tool_output(raw_out: Any) -> str:
+    """Unwrap Codex structured output arrays like [{"type": "input_text", "text": "..."}] into clean text."""
+    if isinstance(raw_out, str):
+        stripped = raw_out.strip()
+        if stripped.startswith("[") and stripped.endswith("]"):
+            try:
+                arr = json.loads(stripped)
+                if isinstance(arr, list) and all(isinstance(x, dict) for x in arr):
+                    parts = [str(x.get("text", "")) for x in arr if x.get("text")]
+                    if parts:
+                        return "\n".join(parts)
+            except Exception:
+                pass
+        return raw_out
+    if isinstance(raw_out, list):
+        parts = [str(x.get("text", x)) if isinstance(x, dict) else str(x) for x in raw_out]
+        return "\n".join(p for p in parts if p)
+    return json.dumps(raw_out, ensure_ascii=False)
+
+
 def _detect_tool_error(output_text: str) -> bool:
     if not output_text:
         return False
@@ -374,7 +394,7 @@ def parse_codex_trace(
             elif pt in ("custom_tool_call_output", "function_call_output"):
                 call_id = payload.get("call_id") or payload.get("id")
                 raw_out = payload.get("output")
-                out_str = raw_out if isinstance(raw_out, str) else json.dumps(raw_out, ensure_ascii=False)
+                out_str = _unwrap_codex_tool_output(raw_out)
                 if call_id and call_id in pending_calls:
                     sp = pending_calls[call_id]
                     sp["ended_at"] = ts_str
