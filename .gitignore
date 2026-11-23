@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+.DS_Store
+node_modules/
+screenshots/*.tmp.png
+.pytest_cache/
