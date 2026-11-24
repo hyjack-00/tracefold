@@ -25,3 +25,4 @@
 | 19 | 窄屏响应式精修 | 基于 `1180x820` 窄屏截图发现 L1 标题挤压问题，补充 `@media (max-width: 1280px)` 紧凑栏宽与徽标排版，清理冗余 `demo_report.html` | 窄屏 + 桌面双尺寸复拍 | ✅ |
 | 20 | 文档同步与自检 | 同步更新 `docs/DESIGN.md`（确认所有公式、功能与「自主决策与待确认项」与最终代码 100% 一致） | 文档代码交叉核对 | ✅ |
 | 21 | 终审回归验收 | 全量单测 + 零警告重新生成 `examples/report.html` + 终版多视图截图复查 + Git 工作树洁净提交 | 最终全量验收 | ✅ |
+| 22 | 服务化与 Trace 管理 | 增加 2333 服务、`.trace/TRACE_*` 存储与安全导入器，迁移 operator issue traces 并保留 raw/derived 分层，补充根目录 README/Skill，Raw View 展示紧凑原子子行并修复展开跳顶 | 服务 API、导入清单、JS 语法检查、unittest 7/7 | ✅ |

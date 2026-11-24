@@ -358,6 +358,9 @@
   }
   .raw-row:hover { background: #F8FAFC; }
   .raw-row.active { background: var(--accent-soft); }
+  .raw-row-child { padding-left: 62px; background: #FBFDFF; border-top: 1px dashed var(--border); font-size: 10.5px; }
+  .raw-row-child .raw-summary { font-size: 10.5px; color: var(--text-secondary); }
+  .raw-row-child .raw-seq { color: var(--accent); width: 28px; }
   .raw-seq { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); width: 32px; flex-shrink: 0; }
   .raw-kind {
     font-family: var(--font-mono); font-size: 10px; font-weight: 650; padding: 1px 6px;
@@ -863,9 +866,11 @@
         }
         const nid = card.dataset.nodeId;
         if (e.target.closest(".node-chevron")) {
+          const scrollTop = $("viewSemantic").scrollTop;
           if (state.expandedNodes.has(nid)) state.expandedNodes.delete(nid);
           else state.expandedNodes.add(nid);
           renderSemanticView();
+          requestAnimationFrame(() => { $("viewSemantic").scrollTop = scrollTop; });
           return;
         }
         if (state.selectedNodeId === nid) {
@@ -1054,6 +1059,13 @@
         ? `<div class="raw-turn-sep">Turn ${s.turn_index}</div>`
         : "";
       lastTurn = s.turn_index;
+      const childRows = (s.atomic_ops || []).map((op, opIndex) => `
+        <div class="raw-row raw-row-child" data-span-id="${escHtml(s.span_id)}" title="${escHtml(op.command || op.verb)}">
+          <span class="raw-seq">↳${opIndex + 1}</span>
+          <span class="raw-kind kind-tool">${escHtml(op.category || "op")}</span>
+          <span class="raw-summary">${escHtml(op.command || op.verb || "原子操作")}</span>
+          <span class="raw-dur">${fmtDur(op.estimated_duration_ms)}</span>
+        </div>`).join("");
       return `
         ${turnHdr}
         <div class="raw-row ${isAct ? "active" : ""}" data-span-id="${escHtml(s.span_id)}">
@@ -1065,6 +1077,7 @@
           ${s.status === "error" ? `<span class="badge badge-error">ERR</span>` : ""}
           <span class="raw-dur">${fmtDur(s.duration_ms)}</span>
         </div>
+        ${childRows}
       `;
     }).join("");
 

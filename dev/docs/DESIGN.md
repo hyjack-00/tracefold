@@ -194,3 +194,10 @@ agent_trace_viz/
 | 6 | **自动化基线聚合 + Agent 语义精炼双轨制** | 提供「规则/启发式基线聚合器（`aggregator/hierarchy.py`）」保证零外部 API 依赖即可离线运行跑通全流程；同时支持「Agent 语义精炼覆盖层（`semantic_merge.py`）」，由 Agent 按 Skill 指南生成高质量 7–15 字短标题、阶段划分与结果分析（本项目示例的真实 Trace 均由 Agent 深度阅读后完成高质量语义聚合）。 | 也可完全依赖外部 LLM API 在 CLI 中自动调用，但离线脚本化复用性不如「Skill 指导当前 Agent 直接分析 + 脚本渲染」模式。 |
 | 7 | **HY Harness 适配器的格式假设** | 由于本机环境中未发现独立的 HY 原始日志文件，我们设计了通用的 `hy_generic.py` 适配器，兼容 OpenInference / OTel JSONL、通用 `{role, content, tool_calls, timestamp}` JSONL 以及 Multica 包装日志，并预留了清晰的字段映射表便于一键接入 HY 真实日志格式。 | 若 HY 有特定的私有字段名或二进制/SQLite 存储格式，后续只需在 `adapters/hy_generic.py` 中补充对应字段映射即可。 |
 | 8 | **多 Trace 静态 HTML 的数据内嵌方式** | 将全部 Trace JSON 直接内嵌为 `<script id="trace-data" type="application/json">` 注入单文件 HTML，完全零构建依赖、双击即可离线打开，无需本地 HTTP 服务器。 | 若未来需要支持几十个超大 Trace，可演进为「HTML 壳 + 动态 fetch 外部 `.json`」模式。 |
+
+### 8. 服务化与数据目录决策
+
+- 服务使用 Python 标准库 `ThreadingHTTPServer`，默认监听 2333，避免新增运行时依赖。
+- `.trace/TRACE_*` 是可识别的 Trace 根目录。导入器将压缩包内容完整复制到 `raw/`，并预留 `normalized/` 与 `aggregated/`，避免派生结果覆盖来源。
+- 运行时只提供清单 API，报告仍由现有静态模板生成。后续若需要服务端实时聚合，可在两个派生目录上增加任务队列。
+- 根目录 Skill 是面向 Agent 的最小工作流，旧版详细 Skill 仍保留在 `skills/agent-trace-viz/` 作为兼容参考。
