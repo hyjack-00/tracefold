@@ -7,41 +7,7 @@ description: Standardize Agent traces, perform 10x multi-level semantic compress
 
 本 Skill 指导 Agent 将原始会话 Trace 转化为面向人类理解的多级语义视图，并存入 `.trace/TRACE_*` 供前端服务查看。
 
-> **先读第 0 节。** `build_baseline_hierarchy()` 生成的是结构基线，不是语义聚合。基线只允许用于预览；`aggregated/` 里只允许放通过质量检查的人工语义层。
-
----
-
-## 0. 交付判定：基线不是语义层
-
-### 0.1 什么是基线（不合格）
-
-基线按 category 和 span 数机械分桶，标题、摘要、结论都是占位文本。真实反例：
-
-```text
-L1 阶段1·查看与定位
-   summary: 查看与定·查看 file → 查看与定·等待 poll → 执行构建·查看 prec
-   outcome: 包含 3 个子项，总耗时 112.2s
-```
-
-这段文本没有回答“在查哪个算子、遇到什么现象、为什么这样判断、最后结论是什么”，信息量为零。出现以下任一特征，即视为未完成语义聚合：
-
-- 标题是分类名或截断的分类名：`查看与定位`、`执行构建`、`查看与定·查看 f`、`任务执行`；
-- 标题带阶段编号或省略号：`阶段1·…`、`Step 2`、`…`；
-- summary 是子标题用 `→` / `；` 拼接；
-- outcome 是 `包含 N 个子项` / `完成 N 项` / `总耗时 Xs`；
-- 整条 Trace 的节点都能被同一个 category 词概括。
-
-### 0.2 硬规则
-
-1. **基线不进 `aggregated/`**：`build_baseline_hierarchy()` 的输出写入 `normalized/` 或 `/tmp` 预览；只有 `apply_semantic_overlay()` 的结果可以写入 `aggregated/`。
-2. **provenance 必须正确**：基线层 `hierarchy.provenance = "baseline"`，人工语义层 `hierarchy.provenance = "semantic"`。检查器和 `--strict` 会据此拦截基线；前端不再展示质量标签，交付前以 checker 退出码为准。
-3. **质量门禁**：写 `aggregated/` 前必须运行
-   ```bash
-   python3 scripts/check_semantic_quality.py .trace/TRACE_demo/aggregated/trace.json
-   ```
-   退出码非 0（verdict 为 `baseline` 或 `weak`）不得交付。构建时也可直接用 `--strict` 让构建失败。
-
----
+> **铁律**：`build_baseline_hierarchy()` 只是结构预览，写入 `normalized/` 或 `/tmp`；`aggregated/` 只放 `apply_semantic_overlay()` 的语义层，并且必须通过 `scripts/check_semantic_quality.py`。
 
 ## 1. Trace 存储与标准化接入
 
@@ -61,6 +27,7 @@ L1 阶段1·查看与定位
   - **Codex**（`adapters/codex.py`）
   - **Claude Code**（`adapters/claude_code.py`）
   - 其他 Harness 格式可由 Agent 按 `schemas/trace_schema.json` 自行转换（或扩展 `adapters/hy_generic.py`）。
+- **基线只做预览**：`normalized/` 放 baseline（`provenance = "baseline"`），`aggregated/` 只放 overlay（`semantic`）；交付前以 checker 退出码为准。
 - **原始模型 vs Analyzer**：`manifest.json` / `meta` 里的 `model` 是原始 Trace 的模型，`analyzer` 是做语义聚类的 Agent/模型（如 `{"harness":"agy","model":"gemini-4-neon","label":"Gemini 4 Neon (Low)"}`）。两者不要混写；overlay 里也可以带 `harness` / `model` / `analyzer`。
 - **无损原则与原子拆解**：迁移原始 Trace 时不删除原始工具调用；复合命令拆解结果作为 `atomic_ops[]` 挂载在原 Span 下（前端以紧凑多行展示），聚合阶段再按需引用 `sp_xxxx` 或 `sp_xxxx#opN`。
 
@@ -78,6 +45,8 @@ L1 阶段1·查看与定位
 4. **结果**：改了什么，验证是否通过，剩下什么风险？
 
 四问答不上来的节点，要么合并，要么回到原始 Span 补事实，**不要用分类词填空**。
+
+反例：`阶段1·查看与定位` + `查看文件 → 等待轮询` + `包含 3 个子项`。出现这类阶段编号、分类词标题、`→` 拼接摘要或计数式结论，即视为未完成。
 
 ### 2.2 标题（`title`）
 
@@ -131,7 +100,7 @@ L1 阶段1·查看与定位
 长 Trace 建议启动独立空上下文 Subagent，避免受前序对话偏见影响。给 Subagent 的输入必须包含：
 
 1. 标准化后的 Span 列表（含命令、输出摘要、状态、时间）；
-2. 本 Skill 第 2 节的质量契约与 2.4 必填事实表；
+2. 本 Skill 第 2 节的质量契约与第 4 节场景表；
 3. `overlay.json` 的 schema；
 4. 明确要求：**产出后必须通过 `scripts/check_semantic_quality.py`，否则重做**。
 

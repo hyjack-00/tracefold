@@ -38,7 +38,7 @@ python3 scripts/import_trace_bundle.py /path/to/traces.zip
 python3 scripts/check_semantic_quality.py .trace/TRACE_demo/aggregated/trace.json
 ```
 
-检查器会拒绝基线、分类词标题、`包含 N 个子项` 式结论和子标题拼接摘要；构建时也可加 `--strict`。前端不展示质量标签，交付前请以 checker 退出码为准。详见 [`SKILL.md`](SKILL.md) 第 0 节。
+检查器会拒绝基线、分类词标题、`包含 N 个子项` 式结论和子标题拼接摘要；构建时也可加 `--strict`。前端不展示质量标签，交付前请以 checker 退出码为准。详见 [`SKILL.md`](SKILL.md) 第 1–2 节。
 
 ## 静态 HTML 导出
 
