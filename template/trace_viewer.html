@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Agent Trace 语义分析与可视化</title>
+<title>Agent Trace Viz — 统一语义画布</title>
 <style>
   :root {
     --bg-canvas: #F8FAFC;
@@ -21,350 +21,263 @@
     --user-soft: #EEF2FF;
     --error-accent: #DC2626;
     --error-soft: #FEF2F2;
-    --ok-accent: #059669;
-    --ok-soft: #ECFDF5;
-    --warn-accent: #D97706;
-    --warn-soft: #FFFBEB;
     --opt-accent: #7C3AED;
     --opt-soft: #F5F3FF;
     --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
     --shadow-sm: 0 2px 6px rgba(15, 23, 42, 0.06);
     --shadow-md: 0 8px 24px rgba(15, 23, 42, 0.08);
-    --radius-sm: 6px;
-    --radius-md: 10px;
     --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", Roboto, sans-serif;
-    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+    --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
   }
 
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; overflow: hidden; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 13px; line-height: 1.45; -webkit-font-smoothing: antialiased; }
+  html, body { height: 100%; overflow: hidden; background: var(--bg-canvas); color: var(--text-primary); font-family: var(--font-sans); font-size: 12.5px; line-height: 1.42; -webkit-font-smoothing: antialiased; }
 
-  /* App Shell */
   .app { display: flex; flex-direction: column; height: 100vh; width: 100vw; }
 
-  /* Top Header */
+  /* Topbar */
   .topbar {
-    flex: 0 0 auto;
-    background: var(--bg-surface);
-    border-bottom: 1px solid var(--border);
-    padding: 10px 16px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    z-index: 30;
+    flex: 0 0 auto; background: var(--bg-surface); border-bottom: 1px solid var(--border);
+    padding: 8px 14px; display: flex; align-items: center; gap: 12px; z-index: 30;
   }
   .sidebar-toggle {
-    width: 30px; height: 30px; border-radius: var(--radius-sm);
-    border: 1px solid var(--border); background: var(--bg-surface);
-    color: var(--text-secondary); cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: all 0.15s;
+    width: 28px; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--bg-surface); color: var(--text-secondary); cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
   }
   .sidebar-toggle:hover { background: var(--bg-subtle); color: var(--text-primary); }
 
   .trace-title-block { min-width: 0; flex: 1 1 auto; }
-  .trace-title-row { display: flex; align-items: center; gap: 8px; flex-wrap: nowrap; }
-  .trace-title { font-size: 15px; font-weight: 650; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
-  .trace-subtitle { font-size: 11.5px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  .trace-title-row { display: flex; align-items: center; gap: 7px; flex-wrap: nowrap; }
+  .trace-title { font-size: 14px; font-weight: 650; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .trace-subtitle { font-size: 11px; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .badge {
-    display: inline-flex; align-items: center; gap: 4px;
-    padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 550;
-    border: 1px solid transparent; white-space: nowrap;
+    display: inline-flex; align-items: center; gap: 3px;
+    padding: 1px 6px; border-radius: 999px; font-size: 10.5px; font-weight: 550;
+    border: 1px solid transparent; white-space: nowrap; flex-shrink: 0;
   }
   .badge-harness { background: #F1F5F9; color: #334155; border-color: #E2E8F0; }
   .badge-fault { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
   .badge-perf { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .badge-general { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
-  .badge-user { background: var(--user-soft); color: var(--user-accent); border-color: #C7D2FE; font-size: 10px; padding: 1px 5px; }
-  .badge-mixed { background: #EEF2FF; color: #4338CA; border-color: #C7D2FE; font-size: 10px; padding: 1px 5px; }
-  .badge-error { background: var(--error-soft); color: var(--error-accent); border-color: #FECACA; font-size: 10px; padding: 1px 5px; }
+  .badge-user { background: var(--user-soft); color: var(--user-accent); border-color: #C7D2FE; font-size: 9.5px; padding: 0 5px; }
+  .badge-mixed { background: #EEF2FF; color: #4338CA; border-color: #C7D2FE; font-size: 9.5px; padding: 0 5px; }
+  .badge-error { background: var(--error-soft); color: var(--error-accent); border-color: #FECACA; font-size: 9.5px; padding: 0 5px; }
+  .badge-split { background: #FFFBEB; color: #B45309; border-color: #FDE68A; font-size: 9.5px; padding: 0 4px; }
 
-  .meta-pills { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .meta-pills { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
   .meta-stat { display: flex; flex-direction: column; align-items: flex-end; }
-  .meta-stat-val { font-family: var(--font-mono); font-size: 12px; font-weight: 600; color: var(--text-primary); }
-  .meta-stat-lbl { font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
-  .meta-divider { width: 1px; height: 24px; background: var(--border); }
+  .meta-stat-val { font-family: var(--font-mono); font-size: 11.5px; font-weight: 600; color: var(--text-primary); }
+  .meta-stat-lbl { font-size: 9.5px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .meta-divider { width: 1px; height: 22px; background: var(--border); }
 
-  /* View Switcher */
-  .segmented {
-    display: inline-flex; background: var(--bg-subtle); padding: 3px; border-radius: 8px;
-    border: 1px solid var(--border); gap: 2px; flex-shrink: 0;
+  /* Column Visibility Toggles */
+  .col-toggles {
+    display: inline-flex; align-items: center; gap: 3px;
+    background: var(--bg-subtle); padding: 3px; border-radius: 7px; border: 1px solid var(--border); flex-shrink: 0;
   }
-  .seg-btn {
-    border: none; background: transparent; color: var(--text-secondary);
-    padding: 5px 10px; border-radius: 6px; font-size: 12px; font-weight: 550; cursor: pointer;
-    transition: all 0.15s; white-space: nowrap;
+  .col-toggle-btn {
+    border: none; background: transparent; color: var(--text-muted);
+    padding: 3px 8px; border-radius: 5px; font-size: 11px; font-weight: 600; cursor: pointer;
+    transition: all 0.12s; white-space: nowrap;
   }
-  .seg-btn:hover { color: var(--text-primary); }
-  .seg-btn.active { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+  .col-toggle-btn.on { background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-xs); }
+  .col-toggle-btn:hover { color: var(--text-primary); }
 
   .action-btn {
     border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
-    padding: 5px 9px; border-radius: 6px; font-size: 11.5px; font-weight: 500; cursor: pointer;
-    transition: all 0.15s; white-space: nowrap;
+    padding: 4px 8px; border-radius: 6px; font-size: 11px; font-weight: 550; cursor: pointer; white-space: nowrap;
   }
   .action-btn:hover { background: var(--bg-subtle); color: var(--text-primary); }
 
-  /* Floating Overview Timeline Bar */
+  /* Floating Overview Timeline */
   .timeline-strip {
-    flex: 0 0 auto;
-    background: rgba(255, 255, 255, 0.92);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
-    padding: 6px 16px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    z-index: 25;
+    flex: 0 0 auto; background: rgba(255, 255, 255, 0.94); border-bottom: 1px solid var(--border);
+    padding: 5px 14px; display: flex; align-items: center; gap: 10px; z-index: 25;
   }
-  .timeline-label { font-size: 10.5px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; white-space: nowrap; }
+  .timeline-label { font-size: 10px; font-weight: 650; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; white-space: nowrap; }
   .timeline-track {
-    flex: 1 1 auto; height: 22px; background: var(--bg-subtle); border-radius: 6px;
-    border: 1px solid var(--border); display: flex; overflow: hidden; padding: 2px; gap: 2px;
+    flex: 1 1 auto; height: 20px; background: var(--bg-subtle); border-radius: 5px;
+    border: 1px solid var(--border); display: flex; overflow: hidden; padding: 2px; gap: 2px; position: relative;
   }
   .timeline-seg {
-    height: 100%; min-width: 52px; border-radius: 4px; cursor: pointer; position: relative;
+    height: 100%; min-width: 48px; border-radius: 3px; cursor: pointer;
     display: flex; align-items: center; justify-content: center;
     font-size: 10px; font-weight: 550; color: var(--text-primary);
-    overflow: hidden; white-space: nowrap; padding: 0 6px;
+    overflow: hidden; white-space: nowrap; padding: 0 5px;
     border: 1px solid rgba(220, 38, 38, 0.16);
-    transition: transform 0.12s, box-shadow 0.12s, border-color 0.12s;
   }
   .timeline-seg span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
-  .timeline-track { position: relative; }
-  .timeline-viewport-ind {
-    position: absolute; top: 0; bottom: 0; pointer-events: none;
-    border: 1.5px solid rgba(37, 99, 235, 0.55); background: rgba(37, 99, 235, 0.06);
-    border-radius: 4px; transition: left 0.12s, width 0.12s; display: none;
-  }
-  .badge-split { background: #FFFBEB; color: #B45309; border-color: #FDE68A; font-size: 9.5px; padding: 1px 4px; }
-  .l1-idx { font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 0 4px; border-radius: 4px; flex-shrink: 0; }
-  .timeline-seg:hover { border-color: rgba(220, 38, 38, 0.65); box-shadow: 0 0 0 1px rgba(220, 38, 38, 0.25); z-index: 2; }
   .timeline-seg.active { border-color: var(--accent); box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.35); }
-  .timeline-heat-legend { display: flex; align-items: center; gap: 5px; font-size: 10px; color: var(--text-muted); white-space: nowrap; }
-  .heat-swatch { width: 42px; height: 7px; border-radius: 99px; background: linear-gradient(90deg, rgba(220, 38, 38, 0.06), rgba(220, 38, 38, 0.9)); border: 1px solid rgba(220,38,38,0.18); }
+  .timeline-heat-legend { display: flex; align-items: center; gap: 4px; font-size: 10px; color: var(--text-muted); white-space: nowrap; }
+  .heat-swatch { width: 38px; height: 6px; border-radius: 99px; background: linear-gradient(90deg, rgba(220, 38, 38, 0.08), rgba(220, 38, 38, 0.9)); border: 1px solid rgba(220,38,38,0.18); }
 
-  /* Body Layout */
+  /* Body */
   .body-shell { flex: 1 1 auto; display: flex; min-height: 0; overflow: hidden; }
 
-  /* Left Sidebar (Multi-Trace Flat List) */
+  /* Sidebar with single-level collapsible folders */
   .sidebar {
-    width: 268px; flex: 0 0 268px;
-    background: var(--bg-surface);
-    border-right: 1px solid var(--border);
-    display: flex; flex-direction: column;
-    overflow: hidden;
-    transition: width 0.18s ease, flex-basis 0.18s ease;
+    width: 246px; flex: 0 0 246px; background: var(--bg-surface); border-right: 1px solid var(--border);
+    display: flex; flex-direction: column; overflow: hidden; transition: width 0.16s ease, flex-basis 0.16s ease;
   }
   .sidebar.collapsed { width: 0; flex-basis: 0; border-right: none; }
   .sidebar-header {
-    padding: 10px 12px; border-bottom: 1px solid var(--border);
+    padding: 8px 12px; border-bottom: 1px solid var(--border);
     display: flex; align-items: center; justify-content: space-between;
-    font-size: 11px; font-weight: 650; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
+    font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em;
   }
   .trace-list { flex: 1 1 auto; overflow-y: auto; padding: 8px; display: flex; flex-direction: column; gap: 6px; }
+  .folder-group { border: 1px solid var(--border); border-radius: 7px; background: #FAFBFC; overflow: hidden; }
+  .folder-head {
+    padding: 6px 9px; display: flex; align-items: center; gap: 6px; cursor: pointer;
+    font-size: 11.5px; font-weight: 650; color: var(--text-secondary); user-select: none;
+  }
+  .folder-head:hover { background: var(--bg-subtle); }
+  .folder-arrow { font-size: 9px; color: var(--text-muted); transition: transform 0.14s; }
+  .folder-group.open .folder-arrow { transform: rotate(90deg); }
+  .folder-body { display: none; padding: 0 6px 6px 6px; flex-direction: column; gap: 5px; }
+  .folder-group.open .folder-body { display: flex; }
+
   .trace-item {
-    padding: 9px 10px; border-radius: 8px; border: 1px solid var(--border);
-    background: var(--bg-surface); cursor: pointer; transition: all 0.14s;
+    padding: 7px 9px; border-radius: 7px; border: 1px solid var(--border);
+    background: var(--bg-surface); cursor: pointer; transition: all 0.12s;
   }
-  .trace-item:hover { border-color: var(--border-strong); background: var(--bg-hover); }
-  .trace-item.active { border-color: var(--accent); background: var(--accent-soft); box-shadow: var(--shadow-xs); }
-  .trace-item-title { font-size: 12.5px; font-weight: 600; color: var(--text-primary); line-height: 1.35; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .trace-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 10.5px; color: var(--text-muted); font-family: var(--font-mono); }
+  .trace-item:hover { border-color: var(--border-strong); }
+  .trace-item.active { border-color: var(--accent); background: var(--accent-soft); }
+  .trace-item-title { font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.32; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .trace-item-meta { display: flex; align-items: center; justify-content: space-between; gap: 5px; font-size: 10px; color: var(--text-muted); font-family: var(--font-mono); }
 
-  /* Main Workspace */
-  .workspace { flex: 1 1 auto; min-width: 0; position: relative; overflow: hidden; display: flex; flex-direction: column; }
-
-  /* 3-Column Semantic Mind-Map View */
-  .semantic-scroll {
-    flex: 1 1 auto; overflow: auto; position: relative; padding: 14px 22px 48px 22px;
+  /* Unified Horizontal Canvas */
+  .canvas-scroll {
+    flex: 1 1 auto; min-width: 0; overflow: auto; position: relative; background: var(--bg-canvas);
   }
-  .mindmap-stage {
-    position: relative;
-    display: grid;
-    grid-template-columns: minmax(215px, 1.05fr) minmax(225px, 1.05fr) minmax(240px, 1.12fr);
-    column-gap: 44px;
-    align-items: start;
-    min-height: 100%;
-  }
-  @media (max-width: 1280px) {
-    .sidebar { width: 230px; flex-basis: 230px; }
-    .mindmap-stage { column-gap: 32px; grid-template-columns: minmax(195px, 1.05fr) minmax(205px, 1.05fr) minmax(220px, 1.1fr); }
-    .node-card { padding: 6px 11px 6px 10px; }
-    .node-head { gap: 4px; }
-    .node-title { font-size: 12px; }
-    .badge-mixed, .badge-user { font-size: 9px; padding: 0 4px; }
+  .canvas-stage {
+    position: relative; display: flex; align-items: stretch; min-height: 100%; width: max-content;
+    padding: 12px 18px 48px 18px;
   }
   .svg-edges {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    pointer-events: none; z-index: 1; overflow: visible;
+    position: absolute; top: 0; left: 0; pointer-events: none; z-index: 2; overflow: visible;
   }
-  .edge-path {
-    fill: none; stroke: #CBD5E1; stroke-width: 1.45;
-    transition: stroke 0.16s, stroke-width 0.16s, opacity 0.16s;
-  }
+  .edge-path { fill: none; stroke: #CBD5E1; stroke-width: 1.35; transition: stroke 0.14s, opacity 0.14s; }
   .edge-path.dim { opacity: 0.14; }
-  .edge-path.active { stroke: #2563EB; stroke-width: 2.3; opacity: 0.96; }
+  .edge-path.active { stroke: #2563EB; stroke-width: 2.1; opacity: 0.96; }
 
-  .sem-col { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; }
-  .col-body { position: relative; width: 100%; }
+  /* Resizable Column Wrapper */
+  .canvas-col {
+    position: relative; flex: 0 0 auto; display: flex; flex-direction: column; z-index: 3;
+    margin-right: 36px;
+  }
+  .canvas-col.is-raw, .canvas-col.is-inspector { margin-right: 14px; }
+  .canvas-col.hidden-full { display: none; }
+  .canvas-col.collapsed-mid {
+    width: 28px !important; margin-right: 18px;
+    background: rgba(241, 245, 249, 0.72); border: 1px dashed var(--border-strong); border-radius: 7px;
+    align-items: center; cursor: pointer;
+  }
+  .canvas-col.collapsed-mid .col-body,
+  .canvas-col.collapsed-mid .col-resizer,
+  .canvas-col.collapsed-mid .col-count { display: none; }
+  .canvas-col.collapsed-mid .col-header {
+    border-bottom: none; padding: 10px 0; writing-mode: vertical-rl; text-orientation: mixed;
+    background: transparent; position: sticky; top: 10px;
+  }
+
   .col-header {
-    position: sticky; top: 0; z-index: 10;
-    background: rgba(248, 250, 252, 0.94); backdrop-filter: blur(8px);
-    padding: 4px 2px 8px 2px; margin-bottom: 10px;
-    display: flex; align-items: center; justify-content: space-between;
+    position: sticky; top: 0; z-index: 12;
+    background: rgba(248, 250, 252, 0.95); backdrop-filter: blur(6px);
+    padding: 4px 2px 7px 2px; margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
     border-bottom: 1px solid var(--border);
   }
-  .col-title { font-size: 11.5px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; }
-  .col-count { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 1px 6px; border-radius: 99px; }
+  .col-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; white-space: nowrap; }
+  .col-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 0 6px; border-radius: 99px; }
 
-  /* Semantic Node Card */
+  .col-resizer {
+    position: absolute; top: 0; right: -8px; width: 10px; bottom: 0;
+    cursor: col-resize; z-index: 20;
+  }
+  .col-resizer::after {
+    content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px;
+    background: transparent; transition: background 0.12s;
+  }
+  .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
+
+  .col-body { position: relative; width: 100%; }
+
+  /* Semantic Node Card (Uniform Compact Height!) */
   .node-card {
-    position: absolute; left: 0; right: 0;
-    background: var(--bg-surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    box-shadow: var(--shadow-xs);
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    padding: 7px 14px 7px 12px;
-    cursor: pointer;
-    transition: border-color 0.15s, box-shadow 0.15s, opacity 0.18s;
-    overflow: hidden;
+    position: absolute; left: 0; right: 0; min-height: 42px;
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 7px;
+    box-shadow: var(--shadow-xs); display: flex; flex-direction: column; justify-content: center;
+    padding: 6px 12px 6px 10px; cursor: pointer; overflow: hidden;
+    transition: border-color 0.14s, box-shadow 0.14s, opacity 0.16s;
   }
-  .node-card::before {
-    content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px;
-    background: var(--cat-color, #94A3B8);
-  }
+  .node-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--cat-color, #94A3B8); }
   .node-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
-  .node-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16), var(--shadow-sm); }
+  .node-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16); }
   .node-card.lineage { border-color: #93C5FD; background: #FAFCFF; }
   .node-card.dim { opacity: 0.34; }
-  .node-card.expanded { height: auto !important; min-height: var(--base-h, 46px); justify-content: flex-start; padding-top: 9px; padding-bottom: 10px; z-index: 4; box-shadow: var(--shadow-md); }
+  .node-card.expanded { z-index: 6; box-shadow: var(--shadow-md); justify-content: flex-start; padding-top: 8px; padding-bottom: 9px; }
 
-  /* Right-edge pure-red opacity duration bar */
   .dur-heat-bar {
-    position: absolute; right: 0; top: 0; bottom: 0; width: 4.5px;
-    background: rgba(220, 38, 38, var(--heat-alpha, 0.08));
-    pointer-events: none;
+    position: absolute; right: 0; top: 0; bottom: 0; width: 4px;
+    background: rgba(220, 38, 38, var(--heat-alpha, 0.10)); pointer-events: none;
   }
 
-  .node-head { display: flex; align-items: center; gap: 6px; min-width: 0; width: 100%; }
-  .node-chevron {
-    width: 16px; height: 16px; flex: 0 0 16px; border-radius: 4px;
-    display: flex; align-items: center; justify-content: center;
-    color: var(--text-muted); font-size: 9px; transition: transform 0.15s, background 0.15s;
-  }
-  .node-chevron:hover { background: var(--bg-subtle); color: var(--text-primary); }
+  .node-head { display: flex; align-items: center; gap: 5px; min-width: 0; width: 100%; }
+  .node-chevron { width: 14px; height: 14px; flex: 0 0 14px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 8.5px; transition: transform 0.14s; }
   .node-card.expanded .node-chevron { transform: rotate(90deg); color: var(--accent); }
+  .l1-idx { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 0 4px; border-radius: 3px; flex-shrink: 0; }
+  .node-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .node-card.expanded .node-title { white-space: normal; }
+  .node-right-meta { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; }
+  .node-dur-text { font-family: var(--font-mono); font-size: 9.5px; color: var(--text-primary); opacity: 0.42; white-space: nowrap; }
 
-  .node-title {
-    flex: 1 1 auto; min-width: 0;
-    font-size: 12.5px; font-weight: 600; color: var(--text-primary);
-    line-height: 1.3;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  }
-  .node-right-meta {
-    flex: 0 0 auto; display: flex; align-items: center; gap: 5px; margin-left: 4px;
-  }
-  .node-dur-text {
-    font-family: var(--font-mono); font-size: 10px; color: var(--text-primary);
-    opacity: 0.42; white-space: nowrap;
-  }
-  .node-sub-count {
-    font-family: var(--font-mono); font-size: 9.5px; color: var(--text-muted);
-    background: var(--bg-subtle); padding: 0 4px; border-radius: 4px;
-  }
-
-  /* Expanded Node Dropdown Body */
-  .node-detail {
-    display: none; margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border);
-    font-size: 12px; color: var(--text-secondary);
-  }
+  .node-detail { display: none; margin-top: 7px; padding-top: 7px; border-top: 1px dashed var(--border); font-size: 11.5px; color: var(--text-secondary); }
   .node-card.expanded .node-detail { display: block; }
-  .detail-summary { color: var(--text-primary); margin-bottom: 6px; line-height: 1.5; }
-  .detail-bullets { list-style: none; display: flex; flex-direction: column; gap: 3px; margin-bottom: 8px; }
-  .detail-bullets li { position: relative; padding-left: 11px; font-size: 11.5px; color: var(--text-secondary); }
+  .detail-summary { color: var(--text-primary); margin-bottom: 5px; line-height: 1.48; }
+  .detail-bullets { list-style: none; display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+  .detail-bullets li { position: relative; padding-left: 10px; font-size: 11px; }
   .detail-bullets li::before { content: "•"; position: absolute; left: 2px; color: var(--text-muted); }
   .detail-outcome {
     background: #F8FAFC; border: 1px solid var(--border); border-left: 3px solid var(--accent);
-    border-radius: 5px; padding: 6px 8px; font-size: 11.5px; color: var(--text-primary); margin-bottom: 7px;
+    border-radius: 5px; padding: 5px 7px; font-size: 11px; color: var(--text-primary); margin-bottom: 6px;
   }
   .detail-outcome.error { border-left-color: var(--error-accent); background: #FEF2F2; }
-  .detail-outcome-lbl { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 2px; }
-  .detail-metrics { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 7px; }
-  .metric-chip { font-family: var(--font-mono); font-size: 10.5px; background: var(--opt-soft); color: var(--opt-accent); border: 1px solid #DDD6FE; padding: 1px 6px; border-radius: 4px; }
-  .detail-spans { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
-  .span-pill {
-    font-family: var(--font-mono); font-size: 10px; color: var(--accent); background: var(--accent-soft);
-    border: 1px solid #BFDBFE; padding: 1px 5px; border-radius: 4px; cursor: pointer;
-  }
+  .detail-outcome-lbl { font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; margin-bottom: 1px; }
+  .detail-metrics { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 5px; }
+  .metric-chip { font-family: var(--font-mono); font-size: 10px; background: var(--opt-soft); color: var(--opt-accent); border: 1px solid #DDD6FE; padding: 0 5px; border-radius: 4px; }
+  .detail-spans { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+  .span-pill { font-family: var(--font-mono); font-size: 9.5px; color: var(--accent); background: var(--accent-soft); border: 1px solid #BFDBFE; padding: 0 4px; border-radius: 3px; cursor: pointer; }
   .span-pill:hover { background: #DBEAFE; }
 
-  /* L1 Compact View */
-  .compact-view {
-    flex: 1 1 auto; overflow-y: auto; padding: 24px 20px 60px 20px;
-    display: flex; flex-direction: column; align-items: center;
-  }
-  .compact-column { width: 100%; max-width: 720px; display: flex; flex-direction: column; align-items: stretch; }
-  .compact-connector {
-    height: 18px; display: flex; align-items: center; justify-content: center; position: relative;
-  }
-  .compact-connector::before {
-    content: ""; width: 2px; height: 100%; background: #CBD5E1;
-  }
-  .compact-card {
-    position: relative; background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 10px; padding: 12px 18px 12px 16px; box-shadow: var(--shadow-xs);
-    overflow: hidden; cursor: pointer; transition: all 0.15s;
-  }
-  .compact-card:hover { border-color: var(--accent); box-shadow: var(--shadow-sm); }
-  .compact-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--cat-color, #2563EB); }
-  .compact-jump { font-size: 11px; color: var(--accent); opacity: 0; transition: opacity 0.15s; font-weight: 550; }
-  .compact-card:hover .compact-jump { opacity: 1; }
-  .raw-turn-sep {
-    padding: 4px 12px; background: #F8FAFC; border-bottom: 1px solid var(--border);
-    font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: var(--text-muted);
-    text-transform: uppercase; letter-spacing: 0.04em;
-  }
-  .compact-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
-  .compact-title { font-size: 14px; font-weight: 650; color: var(--text-primary); }
-  .compact-outcome { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
-
-  /* Raw Trace View (Langfuse / Phoenix style) */
-  .raw-view { flex: 1 1 auto; display: flex; min-height: 0; overflow: hidden; }
-  .raw-list-pane { flex: 0 0 54%; border-right: 1px solid var(--border); display: flex; flex-direction: column; min-width: 0; background: var(--bg-surface); }
+  /* Raw Trace Column (Inside Unified Canvas) */
+  .raw-panel { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; overflow: hidden; box-shadow: var(--shadow-xs); }
   .raw-toolbar {
-    padding: 8px 12px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--bg-canvas);
+    padding: 7px 9px; border-bottom: 1px solid var(--border); background: #FAFBFC;
+    display: flex; align-items: center; gap: 5px; flex-wrap: wrap;
   }
-  .raw-search {
-    flex: 1 1 140px; padding: 5px 9px; border-radius: 6px; border: 1px solid var(--border);
-    font-size: 12px; outline: none; background: var(--bg-surface);
-  }
+  .raw-search { flex: 1 1 110px; padding: 4px 8px; border-radius: 5px; border: 1px solid var(--border); font-size: 11.5px; outline: none; background: var(--bg-surface); }
   .raw-search:focus { border-color: var(--accent); }
-  .filter-chip {
-    border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary);
-    padding: 3px 8px; border-radius: 99px; font-size: 11px; cursor: pointer;
-  }
+  .filter-chip { border: 1px solid var(--border); background: var(--bg-surface); color: var(--text-secondary); padding: 2px 7px; border-radius: 99px; font-size: 10.5px; cursor: pointer; }
   .filter-chip.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
 
-  .raw-list { flex: 1 1 auto; overflow-y: auto; }
+  .raw-turn-sep {
+    padding: 3px 10px; background: #F8FAFC; border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;
+  }
   .raw-row {
-    display: flex; align-items: center; gap: 8px;
-    padding: 8px 12px; border-bottom: 1px solid #F1F5F9; cursor: pointer;
-    position: relative; transition: background 0.1s;
+    display: flex; align-items: flex-start; gap: 7px; padding: 6px 10px; border-bottom: 1px solid #F1F5F9;
+    cursor: pointer; position: relative; transition: background 0.1s;
   }
   .raw-row:hover { background: #F8FAFC; }
   .raw-row.active { background: var(--accent-soft); }
-  .raw-row-child { padding-left: 62px; background: #FBFDFF; border-top: 1px dashed var(--border); font-size: 10.5px; }
-  .raw-row-child .raw-summary { font-size: 10.5px; color: var(--text-secondary); }
-  .raw-row-child .raw-seq { color: var(--accent); width: 28px; }
-  .raw-seq { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); width: 32px; flex-shrink: 0; }
+  .raw-row.linked { background: #F0F7FF; }
+  .raw-seq { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); width: 28px; flex-shrink: 0; padding-top: 1px; }
   .raw-kind {
-    font-family: var(--font-mono); font-size: 10px; font-weight: 650; padding: 1px 6px;
-    border-radius: 4px; width: 64px; text-align: center; flex-shrink: 0; text-transform: uppercase;
+    font-family: var(--font-mono); font-size: 9.5px; font-weight: 650; padding: 1px 5px;
+    border-radius: 4px; width: 58px; text-align: center; flex-shrink: 0; text-transform: uppercase;
   }
   .kind-user { background: #EEF2FF; color: #4F46E5; }
   .kind-tool { background: #F0F9FF; color: #0369A1; }
@@ -372,26 +285,53 @@
   .kind-reasoning { background: #FEF3C7; color: #B45309; }
   .kind-wait { background: #F3E8FF; color: #7E22CE; }
   .kind-system { background: #F1F5F9; color: #475569; }
-  .raw-summary { flex: 1 1 auto; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-family: var(--font-mono); font-size: 11.5px; color: var(--text-primary); }
-  .raw-ops-tag { font-family: var(--font-mono); font-size: 9.5px; background: #F1F5F9; color: #475569; padding: 1px 5px; border-radius: 4px; flex-shrink: 0; }
-  .raw-dur { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); width: 54px; text-align: right; flex-shrink: 0; }
+  .raw-content { flex: 1 1 auto; min-width: 0; }
+  .raw-summary { font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  /* Compact multi-line atomic ops under one TOOL badge */
+  .raw-atomic-lines {
+    margin-top: 2px; padding-left: 7px; border-left: 2px solid #CBD5E1;
+    display: flex; flex-direction: column; gap: 1px;
+  }
+  .raw-atomic-line {
+    font-family: var(--font-mono); font-size: 10.5px; line-height: 1.28; color: var(--text-secondary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .raw-atomic-verb { color: var(--accent); font-weight: 600; margin-right: 4px; }
+  .raw-dur { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); width: 48px; text-align: right; flex-shrink: 0; padding-top: 1px; }
 
-  /* Raw Inspector Drawer */
-  .raw-inspector { flex: 1 1 46%; display: flex; flex-direction: column; min-width: 0; background: var(--bg-canvas); overflow: hidden; }
-  .inspector-head { padding: 10px 14px; background: var(--bg-surface); border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .inspector-body { flex: 1 1 auto; overflow-y: auto; padding: 14px; display: flex; flex-direction: column; gap: 12px; }
-  .insp-card { background: var(--bg-surface); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
-  .insp-label { font-size: 10.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 6px; }
+  /* Sticky Inspector Column */
+  .inspector-panel {
+    position: sticky; top: 36px; background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: 8px; box-shadow: var(--shadow-xs); max-height: calc(100vh - 140px);
+    display: flex; flex-direction: column; overflow: hidden;
+  }
+  .inspector-head { padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #FAFBFC; }
+  .inspector-body { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
+  .insp-card { background: var(--bg-canvas); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
+  .insp-label { font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 5px; }
   .code-block {
-    font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5;
-    background: #F8FAFC; border: 1px solid var(--border); border-radius: 6px;
-    padding: 9px 10px; white-space: pre-wrap; word-break: break-word;
-    max-height: 320px; overflow: auto; color: #1E293B;
+    font-family: var(--font-mono); font-size: 11px; line-height: 1.45;
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 5px;
+    padding: 7px 9px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow: auto;
   }
   .op-item {
-    display: flex; align-items: flex-start; gap: 8px; padding: 5px 7px;
-    border-radius: 5px; background: #F8FAFC; border: 1px solid #E2E8F0; margin-bottom: 5px;
-    font-family: var(--font-mono); font-size: 11px;
+    display: flex; align-items: flex-start; gap: 6px; padding: 4px 6px;
+    border-radius: 4px; background: var(--bg-surface); border: 1px solid var(--border); margin-bottom: 4px;
+    font-family: var(--font-mono); font-size: 10.5px;
+  }
+
+  /* Parse Error Banner */
+  .error-stage {
+    flex: 1 1 auto; display: flex; align-items: center; justify-content: center; padding: 32px;
+  }
+  .error-box {
+    max-width: 640px; width: 100%; background: var(--bg-surface); border: 1px solid #FECACA;
+    border-left: 4px solid var(--error-accent); border-radius: 10px; padding: 20px 22px; box-shadow: var(--shadow-sm);
+  }
+  .error-box h2 { font-size: 15px; color: var(--error-accent); margin-bottom: 8px; }
+  .error-box pre {
+    font-family: var(--font-mono); font-size: 11.5px; background: #FEF2F2; border: 1px solid #FECACA;
+    border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; color: #7F1D1D;
   }
 
   .hidden { display: none !important; }
@@ -399,13 +339,12 @@
 </head>
 <body>
 <div class="app">
-  <!-- Top Metadata Bar -->
   <header class="topbar">
     <button class="sidebar-toggle" id="btnSidebar" title="切换左侧 Trace 列表">☰</button>
     <div class="trace-title-block">
       <div class="trace-title-row">
-        <h1 class="trace-title" id="hdrTitle">Agent Trace</h1>
-        <span class="badge badge-harness" id="hdrHarness">codex</span>
+        <h1 class="trace-title" id="hdrTitle">Agent Trace Viz</h1>
+        <span class="badge badge-harness" id="hdrHarness">-</span>
         <span class="badge badge-general" id="hdrScenario">分析</span>
       </div>
       <div class="trace-subtitle" id="hdrSubtitle"></div>
@@ -414,134 +353,136 @@
     <div class="meta-pills">
       <div class="meta-stat"><span class="meta-stat-val" id="statModel">-</span><span class="meta-stat-lbl">Model</span></div>
       <div class="meta-divider"></div>
-      <div class="meta-stat"><span class="meta-stat-val" id="statDuration">-</span><span class="meta-stat-lbl">Active Time</span></div>
+      <div class="meta-stat"><span class="meta-stat-val" id="statDuration">-</span><span class="meta-stat-lbl">Active</span></div>
       <div class="meta-divider"></div>
-      <div class="meta-stat"><span class="meta-stat-val" id="statCounts">-</span><span class="meta-stat-lbl">Spans / Tools</span></div>
+      <div class="meta-stat"><span class="meta-stat-val" id="statCounts">-</span><span class="meta-stat-lbl">Spans</span></div>
       <div class="meta-divider"></div>
       <div class="meta-stat"><span class="meta-stat-val" id="statTokens">-</span><span class="meta-stat-lbl">Tokens</span></div>
       <div class="meta-divider hidden" id="costDivider"></div>
       <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
-    <div class="segmented" id="viewSwitcher">
-      <button class="seg-btn active" data-view="semantic">三栏语义流</button>
-      <button class="seg-btn" data-view="compact">顶层阶段</button>
-      <button class="seg-btn" data-view="raw">原始 Trace</button>
+    <div class="col-toggles" id="colToggles" title="开关各列显示（隐藏中间列时保留连线通道）">
+      <button class="col-toggle-btn on" data-col="l1">L1 阶段</button>
+      <button class="col-toggle-btn on" data-col="l2">L2 任务</button>
+      <button class="col-toggle-btn on" data-col="l3">L3 意图</button>
+      <button class="col-toggle-btn on" data-col="raw">原始 Trace</button>
+      <button class="col-toggle-btn on" data-col="inspector">详情</button>
     </div>
 
-    <button class="action-btn hidden" id="btnLevelWindow" title="切换 4 级语义窗口 (L1-L3 / L2-L4)">L1–L3</button>
-    <button class="action-btn hidden" id="btnFocusBranch" title="仅显示当前选中节点的血缘分支">聚焦分支</button>
-    <button class="action-btn" id="btnExpandAll" title="展开或收起全部节点详情">展开详情</button>
+    <button class="action-btn" id="btnExpandAll">展开详情</button>
   </header>
 
-  <!-- Floating Overview Timeline Scrubber -->
-  <div class="timeline-strip" id="timelineStrip">
-    <span class="timeline-label">阶段总览时间轴</span>
+  <div class="timeline-strip">
+    <span class="timeline-label">阶段总览</span>
     <div class="timeline-track" id="timelineTrack"></div>
-    <div class="timeline-heat-legend" title="越红代表该阶段/节点耗时越久">
-      <span>快</span><span class="heat-swatch"></span><span>慢</span>
-    </div>
+    <div class="timeline-heat-legend"><span>快</span><span class="heat-swatch"></span><span>慢</span></div>
   </div>
 
   <div class="body-shell">
-    <!-- Left Flat Multi-Trace Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <span>Traces</span>
+        <span>Traces (.trace)</span>
         <span id="traceCountBadge">0</span>
       </div>
       <div class="trace-list" id="traceList"></div>
     </aside>
 
-    <!-- Main Workspace -->
-    <main class="workspace">
-      <!-- 1. Semantic 3-Col Mind-Map -->
-      <div class="semantic-scroll" id="viewSemantic">
-        <div class="mindmap-stage" id="mindmapStage">
-          <svg class="svg-edges" id="svgEdges"></svg>
-          <div class="sem-col" id="col1"></div>
-          <div class="sem-col" id="col2"></div>
-          <div class="sem-col" id="col3"></div>
+    <main class="canvas-scroll" id="canvasScroll">
+      <div class="error-stage hidden" id="errorStage">
+        <div class="error-box">
+          <h2 id="errorTitle">Trace 解析失败</h2>
+          <pre id="errorDetail"></pre>
         </div>
       </div>
 
-      <!-- 2. L1 Compact View -->
-      <div class="compact-view hidden" id="viewCompact">
-        <div class="compact-column" id="compactColumn"></div>
-      </div>
+      <div class="canvas-stage" id="canvasStage">
+        <svg class="svg-edges" id="svgEdges"></svg>
 
-      <!-- 3. Raw Trace View -->
-      <div class="raw-view hidden" id="viewRaw">
-        <div class="raw-list-pane">
-          <div class="raw-toolbar">
-            <input type="text" class="raw-search" id="rawSearch" placeholder="搜索命令、工具、消息..." />
-            <button class="filter-chip active" data-kind="all">全部</button>
-            <button class="filter-chip" data-kind="user">User</button>
-            <button class="filter-chip" data-kind="tool">Tool</button>
-            <button class="filter-chip" data-kind="assistant">Assistant</button>
-            <button class="filter-chip" data-kind="reasoning">Reasoning</button>
-            <button class="filter-chip" data-kind="wait">Wait</button>
-            <button class="filter-chip" data-kind="error">Error</button>
+        <section class="canvas-col" id="col_l1" data-col="l1" style="width:250px;">
+          <div class="col-header"><span class="col-title" id="title_l1">阶段 (L1)</span><span class="col-count" id="count_l1">0</span></div>
+          <div class="col-body" id="body_l1"></div>
+          <div class="col-resizer" data-resize="l1"></div>
+        </section>
+
+        <section class="canvas-col" id="col_l2" data-col="l2" style="width:260px;">
+          <div class="col-header"><span class="col-title" id="title_l2">任务 (L2)</span><span class="col-count" id="count_l2">0</span></div>
+          <div class="col-body" id="body_l2"></div>
+          <div class="col-resizer" data-resize="l2"></div>
+        </section>
+
+        <section class="canvas-col" id="col_l3" data-col="l3" style="width:270px;">
+          <div class="col-header"><span class="col-title" id="title_l3">意图 (L3)</span><span class="col-count" id="count_l3">0</span></div>
+          <div class="col-body" id="body_l3"></div>
+          <div class="col-resizer" data-resize="l3"></div>
+        </section>
+
+        <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:450px;">
+          <div class="col-header"><span class="col-title">原始 Trace</span><span class="col-count" id="count_raw">0</span></div>
+          <div class="col-body">
+            <div class="raw-panel">
+              <div class="raw-toolbar">
+                <input type="text" class="raw-search" id="rawSearch" placeholder="搜索命令、输出..." />
+                <button class="filter-chip active" data-kind="all">全部</button>
+                <button class="filter-chip" data-kind="user">User</button>
+                <button class="filter-chip" data-kind="tool">Tool</button>
+                <button class="filter-chip" data-kind="assistant">Assistant</button>
+                <button class="filter-chip" data-kind="reasoning">Reason</button>
+                <button class="filter-chip" data-kind="wait">Wait</button>
+                <button class="filter-chip" data-kind="error">Err</button>
+              </div>
+              <div id="rawList"></div>
+            </div>
           </div>
-          <div class="raw-list" id="rawList"></div>
-        </div>
-        <div class="raw-inspector">
-          <div class="inspector-head">
-            <strong id="inspTitle" style="font-size:13px;">选择一个 Span 查看详情</strong>
-            <button class="action-btn" id="btnRawJsonToggle">Raw JSON</button>
+          <div class="col-resizer" data-resize="raw"></div>
+        </section>
+
+        <section class="canvas-col is-inspector" id="col_inspector" data-col="inspector" style="width:400px;">
+          <div class="col-header"><span class="col-title">Span 详情</span><button class="action-btn" id="btnRawJsonToggle" style="padding:1px 6px;font-size:10px;">Raw JSON</button></div>
+          <div class="col-body">
+            <div class="inspector-panel">
+              <div class="inspector-head"><strong id="inspTitle" style="font-size:12px;">选择一个 Span</strong></div>
+              <div class="inspector-body" id="inspBody">
+                <div style="color:var(--text-muted);padding:16px;text-align:center;">点击任意原始 Span 查看详情</div>
+              </div>
+            </div>
           </div>
-          <div class="inspector-body" id="inspBody">
-            <div style="color:var(--text-muted); padding:20px; text-align:center;">点击左侧任意原始 Span 查看输入、输出与原子操作拆解</div>
-          </div>
-        </div>
+          <div class="col-resizer" data-resize="inspector"></div>
+        </section>
       </div>
     </main>
   </div>
 </div>
 
-<!-- Embedded Trace Bundle Data -->
 <script id="trace-data" type="application/json">__TRACE_DATA_JSON__</script>
 
 <script>
 (function() {
+  // Soft reference category palette (unknown categories gracefully fall back to slate)
   const CAT_COLORS = {
-    explore: "#64748B",
-    plan: "#0284C7",
-    edit: "#2563EB",
-    execute: "#0EA5E9",
-    verify: "#059669",
-    debug: "#D97706",
-    optimize: "#7C3AED",
-    user_input: "#6366F1",
-    wait: "#9333EA",
-    synthesize: "#0D9488",
+    explore: "#64748B", plan: "#0284C7", edit: "#2563EB", execute: "#0EA5E9",
+    profile: "#7C3AED", optimize: "#7C3AED", verify: "#059669", debug: "#D97706",
+    user_input: "#6366F1", wait: "#9333EA", synthesize: "#0D9488",
   };
   const SCENARIO_MAP = {
     fault_reproduction: { label: "历史故障复现", cls: "badge-fault" },
     performance_optimization: { label: "性能优化分析", cls: "badge-perf" },
     general: { label: "通用 Trace", cls: "badge-general" },
   };
-  const HARNESS_MAP = {
-    codex: "Codex",
-    claude_code: "Claude Code",
-    multica: "Multica / Claude",
-    hy: "HY",
-    generic: "Generic",
-  };
+  const HARNESS_MAP = { codex: "Codex", claude_code: "Claude Code", hy: "HY", generic: "Generic" };
 
-  let bundle = { traces: [] };
-  try {
-    bundle = JSON.parse(document.getElementById("trace-data").textContent);
-  } catch (e) {
-    console.error("Failed to parse embedded trace-data:", e);
-  }
+  let embedded = { traces: [] };
+  try { embedded = JSON.parse(document.getElementById("trace-data").textContent); } catch (e) {}
+  const isServiceMode = embedded.mode === "service";
 
   const state = {
-    traceIdx: 0,
-    view: "semantic", // semantic | compact | raw
+    inventory: { root_traces: [], folders: [], examples: [] },
+    activeId: null,
+    currentDoc: null,
+    loadError: null,
+    openFolders: new Set(["examples"]),
+    cols: { l1: true, l2: true, l3: true, raw: true, inspector: true },
     selectedNodeId: null,
-    focusBranch: false,
-    levelOffset: 0, // 0 => L1-L3, 1 => L2-L4 (for depth=4)
     expandedNodes: new Set(),
     allExpanded: false,
     rawFilter: "all",
@@ -550,26 +491,6 @@
     showRawJson: false,
   };
 
-  function applyHashState() {
-    const raw = (window.location.hash || "").replace(/^#/, "");
-    if (!raw) return;
-    const params = new URLSearchParams(raw);
-    if (params.has("trace")) {
-      const idx = Number(params.get("trace"));
-      if (!Number.isNaN(idx) && idx >= 0 && idx < bundle.traces.length) state.traceIdx = idx;
-    }
-    if (params.has("view")) {
-      const v = params.get("view");
-      if (["semantic", "compact", "raw"].includes(v)) state.view = v;
-    }
-    if (params.has("select")) state.selectedNodeId = params.get("select") || null;
-    if (params.has("focus")) state.focusBranch = params.get("focus") === "1";
-    if (params.has("expand")) {
-      state.expandedNodes = new Set((params.get("expand") || "").split(",").filter(Boolean));
-    }
-    if (params.has("span")) state.selectedSpanId = params.get("span") || null;
-  }
-
   const $ = (id) => document.getElementById(id);
 
   function fmtDur(ms) {
@@ -577,300 +498,276 @@
     if (ms < 1000) return `${Math.round(ms)}ms`;
     const s = ms / 1000;
     if (s < 60) return `${s.toFixed(1)}s`;
-    const m = Math.floor(s / 60);
-    const rs = Math.round(s % 60);
-    if (m < 60) return `${m}m ${rs}s`;
-    const h = Math.floor(m / 60);
-    const rm = m % 60;
-    return `${h}h ${rm}m`;
+    const m = Math.floor(s / 60), rs = Math.round(s % 60);
+    return m < 60 ? `${m}m ${rs}s` : `${Math.floor(m / 60)}h ${m % 60}m`;
   }
-
   function fmtTokens(n) {
     if (!n) return "-";
     if (n >= 1e6) return (n / 1e6).toFixed(2) + "M";
     if (n >= 1e3) return (n / 1e3).toFixed(1) + "K";
     return String(n);
   }
-
   function escHtml(s) {
-    return String(s ?? "")
-      .replace(/&/g, "&amp;")
-      .replace(/</g, "&lt;")
-      .replace(/>/g, "&gt;")
-      .replace(/"/g, "&quot;");
+    return String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   }
 
-  function currentTrace() {
-    return bundle.traces[state.traceIdx] || null;
-  }
-
-  function computeNodeScale(nodesInLevel) {
+  function calcHeatAlpha(dur, nodesInLevel) {
     const durs = nodesInLevel.map(n => Math.max(0, n.duration_ms || 0)).sort((a, b) => a - b);
     const minD = durs.length ? durs[0] : 0;
     const maxD = durs.length ? Math.max(durs[durs.length - 1], 1) : 1;
-    const span = Math.max(maxD - minD, 1);
-    const p75 = durs.length ? durs[Math.floor(durs.length * 0.75)] : 0;
-    const ref = Math.max((p75 - minD) * 0.65, span * 0.14, 200);
-    return { minD, maxD, span, ref };
-  }
-
-  function calcHeight(dur, scale, baseH = 46) {
-    const d = Math.max(0, dur || 0);
-    if (scale.maxD <= scale.minD + 1) return baseH;
-    const ratio = Math.log1p(Math.max(0, d - scale.minD) / scale.ref) / Math.log1p(scale.span / scale.ref);
-    const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
-    return Math.round(baseH * (1 + 2 * clamped)); // strictly 1x .. 3x (46px .. 138px)
-  }
-
-  function calcHeatAlpha(dur, scale) {
-    const d = Math.max(0, dur || 0);
-    if (scale.maxD <= scale.minD + 1) return "0.140";
-    const ratio = Math.log1p(Math.max(0, d - scale.minD) / (scale.ref * 0.7)) / Math.log1p(scale.span / (scale.ref * 0.7));
-    const clamped = Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0));
-    return (0.10 + 0.82 * clamped).toFixed(3);
+    if (maxD <= minD + 1) return "0.14";
+    const span = maxD - minD;
+    const p75 = durs[Math.floor(durs.length * 0.75)] || maxD;
+    const ref = Math.max((p75 - minD) * 0.6, span * 0.14, 200);
+    const ratio = Math.log1p(Math.max(0, (dur || 0) - minD) / ref) / Math.log1p(span / ref);
+    return (0.10 + 0.82 * Math.max(0, Math.min(1, isFinite(ratio) ? ratio : 0))).toFixed(3);
   }
 
   function getLineageSet(nodes, targetId) {
     if (!targetId) return null;
     const byId = new Map(nodes.map(n => [n.node_id, n]));
     const set = new Set([targetId]);
-    // Ancestors
     let cur = byId.get(targetId);
-    while (cur && cur.parent_id && byId.has(cur.parent_id)) {
-      set.add(cur.parent_id);
-      cur = byId.get(cur.parent_id);
-    }
-    // Descendants
+    while (cur && cur.parent_id && byId.has(cur.parent_id)) { set.add(cur.parent_id); cur = byId.get(cur.parent_id); }
     const stack = [targetId];
     while (stack.length) {
-      const id = stack.pop();
-      const node = byId.get(id);
+      const node = byId.get(stack.pop());
       if (!node) continue;
-      for (const cid of (node.children_ids || [])) {
-        if (!set.has(cid)) {
-          set.add(cid);
-          stack.push(cid);
-        }
-      }
+      for (const cid of (node.children_ids || [])) { if (!set.has(cid)) { set.add(cid); stack.push(cid); } }
     }
     return set;
   }
 
+  function renderTraceItemHtml(item) {
+    const sc = SCENARIO_MAP[item.scenario] || SCENARIO_MAP.general;
+    const isAct = state.activeId === item.id;
+    return `
+      <div class="trace-item ${isAct ? "active" : ""}" data-tid="${escHtml(item.id)}">
+        <div class="trace-item-title">${escHtml(item.title || item.name)}</div>
+        <div style="display:flex;gap:4px;margin-bottom:3px;flex-wrap:wrap;">
+          <span class="badge badge-harness" style="font-size:9px;padding:0 5px;">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Trace")}</span>
+          <span class="badge ${sc.cls}" style="font-size:9px;padding:0 5px;">${sc.label}</span>
+          ${item.status === "error" ? `<span class="badge badge-error">异常</span>` : ""}
+        </div>
+        ${item.span_count ? `<div class="trace-item-meta"><span>${item.span_count} spans</span><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
+      </div>
+    `;
+  }
+
   function renderSidebar() {
-    const list = $("traceList");
-    $("traceCountBadge").textContent = bundle.traces.length;
-    list.innerHTML = bundle.traces.map((t, idx) => {
-      const m = t.meta || {};
-      const sc = SCENARIO_MAP[m.scenario] || SCENARIO_MAP.general;
-      const activeDur = (t.hierarchy?.nodes || []).filter(n => n.level === 1).reduce((a, b) => a + (b.duration_ms || 0), 0) || m.duration_ms || 0;
-      return `
-        <div class="trace-item ${idx === state.traceIdx ? "active" : ""}" data-idx="${idx}">
-          <div class="trace-item-title">${escHtml(m.title || m.trace_id)}</div>
-          <div style="display:flex; gap:4px; margin-bottom:5px; flex-wrap:wrap;">
-            <span class="badge badge-harness" style="font-size:9.5px;padding:1px 5px;">${escHtml(HARNESS_MAP[m.harness] || m.harness)}</span>
-            <span class="badge ${sc.cls}" style="font-size:9.5px;padding:1px 5px;">${sc.label}</span>
-          </div>
-          <div class="trace-item-meta">
-            <span>${(t.spans || []).length} spans</span>
-            <span>${fmtDur(activeDur)}</span>
-          </div>
+    const inv = state.inventory;
+    const total = inv.root_traces.length + inv.folders.reduce((a, f) => a + f.traces.length, 0) + inv.examples.length;
+    $("traceCountBadge").textContent = total;
+    let html = "";
+    // 1. Root TRACE_* items (flat, uncollapsible)
+    for (const item of inv.root_traces) html += renderTraceItemHtml(item);
+    // 2. Single-level collapsible category folders
+    for (const folder of inv.folders) {
+      const isOpen = state.openFolders.has(folder.name);
+      html += `
+        <div class="folder-group ${isOpen ? "open" : ""}" data-folder="${escHtml(folder.name)}">
+          <div class="folder-head"><span class="folder-arrow">▶</span><span>📁 ${escHtml(folder.name)}</span><span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">${folder.traces.length}</span></div>
+          <div class="folder-body">${folder.traces.map(renderTraceItemHtml).join("")}</div>
         </div>
       `;
-    }).join("");
+    }
+    // 3. Bundled examples folder (when present)
+    if (inv.examples.length) {
+      const isOpen = state.openFolders.has("examples");
+      html += `
+        <div class="folder-group ${isOpen ? "open" : ""}" data-folder="examples">
+          <div class="folder-head"><span class="folder-arrow">▶</span><span>📦 内置示例</span><span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">${inv.examples.length}</span></div>
+          <div class="folder-body">${inv.examples.map(renderTraceItemHtml).join("")}</div>
+        </div>
+      `;
+    }
+    $("traceList").innerHTML = html;
 
-    list.querySelectorAll(".trace-item").forEach(el => {
-      el.addEventListener("click", () => {
-        state.traceIdx = Number(el.dataset.idx);
-        state.selectedNodeId = null;
-        state.focusBranch = false;
-        state.levelOffset = 0;
-        state.expandedNodes.clear();
-        state.allExpanded = false;
-        state.selectedSpanId = null;
-        renderAll();
+    $("traceList").querySelectorAll(".folder-head").forEach(head => {
+      head.addEventListener("click", () => {
+        const g = head.parentElement;
+        const name = g.dataset.folder;
+        if (state.openFolders.has(name)) state.openFolders.delete(name);
+        else state.openFolders.add(name);
+        g.classList.toggle("open");
       });
+    });
+    $("traceList").querySelectorAll(".trace-item").forEach(el => {
+      el.addEventListener("click", () => selectTraceById(el.dataset.tid));
     });
   }
 
-  function renderHeader() {
-    const t = currentTrace();
-    if (!t) return;
-    const m = t.meta || {};
+  async function selectTraceById(tid) {
+    state.activeId = tid;
+    state.selectedNodeId = null;
+    state.expandedNodes.clear();
+    state.allExpanded = false;
+    state.selectedSpanId = null;
+    state.loadError = null;
+    renderSidebar();
+
+    if (!isServiceMode) {
+      const idx = Number(tid.split(":")[1] || 0);
+      state.currentDoc = embedded.traces[idx] || null;
+      renderWorkspace();
+      return;
+    }
+
+    try {
+      const res = await fetch(`/api/trace?id=${encodeURIComponent(tid)}`);
+      const data = await res.json();
+      if (!data.ok) {
+        state.currentDoc = null;
+        state.loadError = data.error || "未知解析错误";
+      } else {
+        state.currentDoc = data.trace;
+      }
+    } catch (err) {
+      state.currentDoc = null;
+      state.loadError = String(err);
+    }
+    renderWorkspace();
+  }
+
+  function renderHeaderAndTimeline() {
+    const doc = state.currentDoc;
+    if (!doc) {
+      $("hdrTitle").textContent = state.activeId || "Agent Trace Viz";
+      $("hdrSubtitle").textContent = state.loadError ? "解析异常" : "";
+      $("timelineTrack").innerHTML = "";
+      return;
+    }
+    const m = doc.meta || {};
     const sc = SCENARIO_MAP[m.scenario] || SCENARIO_MAP.general;
-    const l1Nodes = (t.hierarchy?.nodes || []).filter(n => n.level === 1);
-    const activeDur = l1Nodes.reduce((a, b) => a + (b.duration_ms || 0), 0) || m.duration_ms || 0;
+    const l1 = (doc.hierarchy?.nodes || []).filter(n => n.level === 1);
+    const activeDur = l1.reduce((a, b) => a + (b.duration_ms || 0), 0) || m.duration_ms || 0;
 
     $("hdrTitle").textContent = m.title || m.trace_id;
     $("hdrSubtitle").textContent = m.subtitle || m.cwd || "";
     $("hdrHarness").textContent = HARNESS_MAP[m.harness] || m.harness || "Trace";
     const scEl = $("hdrScenario");
-    scEl.textContent = sc.label;
-    scEl.className = `badge ${sc.cls}`;
-
+    scEl.textContent = sc.label; scEl.className = `badge ${sc.cls}`;
     $("statModel").textContent = m.model || "-";
     $("statDuration").textContent = fmtDur(activeDur);
-    $("statDuration").title = m.duration_ms > activeDur * 2 ? `Active: ${fmtDur(activeDur)} | Wall span: ${fmtDur(m.duration_ms)}` : `Total: ${fmtDur(activeDur)}`;
-    $("statCounts").textContent = `${(t.spans || []).length} / ${m.tool_call_count || 0}`;
+    $("statCounts").textContent = `${(doc.spans || []).length}`;
     $("statTokens").textContent = fmtTokens(m.usage?.total_tokens);
     const hasCost = m.usage?.cost_usd !== null && m.usage?.cost_usd !== undefined;
     $("costDivider").classList.toggle("hidden", !hasCost);
     $("costStat").classList.toggle("hidden", !hasCost);
     if (hasCost) $("statCost").textContent = `$${Number(m.usage.cost_usd).toFixed(4)}`;
     $("btnExpandAll").textContent = state.allExpanded ? "收起详情" : "展开详情";
-  }
 
-  function renderTimeline() {
-    const t = currentTrace();
-    if (!t) return;
-    const l1 = (t.hierarchy?.nodes || []).filter(n => n.level === 1);
     const track = $("timelineTrack");
     if (!l1.length) { track.innerHTML = ""; return; }
     const total = l1.reduce((acc, n) => acc + Math.max(n.duration_ms || 0, 500), 0);
-    const scale = computeNodeScale(l1);
     track.innerHTML = l1.map(n => {
-      const weight = Math.max(n.duration_ms || 0, 500) / total;
-      const pct = Math.max(4, weight * 100);
-      const alpha = calcHeatAlpha(n.duration_ms, scale);
-      const bg = `rgba(220, 38, 38, ${(parseFloat(alpha) * 0.28).toFixed(3)})`;
+      const pct = Math.max(5, (Math.max(n.duration_ms || 0, 500) / total) * 100);
+      const alpha = calcHeatAlpha(n.duration_ms, l1);
       const isAct = state.selectedNodeId === n.node_id;
-      return `
-        <div class="timeline-seg ${isAct ? "active" : ""}" data-nid="${escHtml(n.node_id)}"
-             style="flex:${pct.toFixed(2)} 1 0%; background:${bg};"
-             title="${escHtml(n.title)} (${fmtDur(n.duration_ms)})">
-          <span>${escHtml(n.title)}</span>
-        </div>
-      `;
+      return `<div class="timeline-seg ${isAct ? "active" : ""}" data-nid="${escHtml(n.node_id)}" style="flex:${pct.toFixed(2)} 1 0%;background:rgba(220,38,38,${(parseFloat(alpha)*0.26).toFixed(3)});" title="${escHtml(n.title)} (${fmtDur(n.duration_ms)})"><span>${escHtml(n.title)}</span></div>`;
     }).join("");
-
     track.querySelectorAll(".timeline-seg").forEach(seg => {
       seg.addEventListener("click", () => {
-        const nid = seg.dataset.nid;
-        state.selectedNodeId = state.selectedNodeId === nid ? null : nid;
-        if (state.view === "raw") {
-          state.view = "semantic";
-          updateViewVisibility();
-        }
-        renderCurrentView();
-        const card = document.querySelector(`[data-node-id="${CSS.escape(nid)}"]`);
-        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+        state.selectedNodeId = state.selectedNodeId === seg.dataset.nid ? null : seg.dataset.nid;
+        renderSemanticAndRaw(true);
       });
     });
   }
 
-  function renderNodeCardHtml(n, scale, lineageSet) {
-    const h = calcHeight(n.duration_ms, scale, 46);
-    const alpha = calcHeatAlpha(n.duration_ms, scale);
+  function applyColumnVisibility() {
+    const order = ["l1", "l2", "l3", "raw", "inspector"];
+    // Determine leftmost visible semantic col so hiding leftmost hides completely, hiding interior collapses to narrow bridge
+    const firstOnIdx = order.findIndex(k => state.cols[k]);
+    const lastOnIdx = order.length - 1 - [...order].reverse().findIndex(k => state.cols[k]);
+    order.forEach((k, idx) => {
+      const el = $(`col_${k}`);
+      const isOn = state.cols[k];
+      el.classList.remove("hidden-full", "collapsed-mid");
+      if (!isOn) {
+        if (idx > firstOnIdx && idx < lastOnIdx && ["l1", "l2", "l3"].includes(k)) {
+          el.classList.add("collapsed-mid");
+        } else {
+          el.classList.add("hidden-full");
+        }
+      }
+    });
+    $("colToggles").querySelectorAll(".col-toggle-btn").forEach(btn => {
+      btn.classList.toggle("on", !!state.cols[btn.dataset.col]);
+    });
+  }
+
+  function renderNodeCardHtml(n, lvlNodes, lineageSet, spanMap) {
+    const alpha = calcHeatAlpha(n.duration_ms, lvlNodes);
     const catColor = n.actor === "user" ? "#6366F1" : (n.status === "error" ? "#DC2626" : (CAT_COLORS[n.category] || "#64748B"));
     const isExp = state.expandedNodes.has(n.node_id);
     const isSel = state.selectedNodeId === n.node_id;
     const isLin = lineageSet ? lineageSet.has(n.node_id) : false;
     const isDim = lineageSet ? !isLin : false;
-
-    const actorBadge = n.actor === "user"
-      ? `<span class="badge badge-user">用户</span>`
-      : (n.actor === "mixed" ? `<span class="badge badge-mixed">含用户</span>` : "");
+    const actorBadge = n.actor === "user" ? `<span class="badge badge-user">用户</span>` : (n.actor === "mixed" ? `<span class="badge badge-mixed">含用户</span>` : "");
     const errBadge = n.status === "error" ? `<span class="badge badge-error">报错</span>` : "";
-    const hasSplit = (n.span_refs || []).some(r => r.includes("#op"));
-    const splitBadge = (n.level >= 3 && hasSplit) ? `<span class="badge badge-split" title="包含 1→N 原子命令拆解">1→N</span>` : "";
-    const subCnt = (n.children_ids && n.children_ids.length)
-      ? `<span class="node-sub-count">${n.children_ids.length}</span>`
-      : (n.span_refs && n.span_refs.length ? `<span class="node-sub-count">${n.span_refs.length}s</span>` : "");
-
-    const bulletsHtml = (n.bullets && n.bullets.length)
-      ? `<ul class="detail-bullets">${n.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>`
-      : "";
-    const outcomeHtml = n.outcome
-      ? `<div class="detail-outcome ${n.status === "error" ? "error" : ""}"><div class="detail-outcome-lbl">结果分析</div>${escHtml(n.outcome)}</div>`
-      : "";
-    const metricEntries = Object.entries(n.metrics || {});
-    const metricsHtml = metricEntries.length
-      ? `<div class="detail-metrics">${metricEntries.map(([k, v]) => `<span class="metric-chip">${escHtml(k)}: ${escHtml(v)}</span>`).join("")}</div>`
-      : "";
-    const spanMap = new Map((currentTrace()?.spans || []).map(s => [s.span_id, s]));
-    const spanPills = (n.span_refs || []).slice(0, 5).map(r => {
-      const spObj = spanMap.get(r.split("#")[0]);
-      const tip = spObj ? `${spObj.name}: ${spObj.summary || ""}` : r;
-      return `<span class="span-pill" data-span-ref="${escHtml(r)}" title="${escHtml(tip)}">${escHtml(r)}</span>`;
+    const splitBadge = (n.level >= 3 && (n.span_refs || []).some(r => r.includes("#op"))) ? `<span class="badge badge-split">1→N</span>` : "";
+    const l1Idx = n.level === 1 ? `<span class="l1-idx">#${(n.order ?? 0) + 1}</span>` : "";
+    const bulletsHtml = (n.bullets && n.bullets.length) ? `<ul class="detail-bullets">${n.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>` : "";
+    const outcomeHtml = n.outcome ? `<div class="detail-outcome ${n.status === "error" ? "error" : ""}"><div class="detail-outcome-lbl">结果与结论</div>${escHtml(n.outcome)}</div>` : "";
+    const metrics = Object.entries(n.metrics || {});
+    const metricsHtml = metrics.length ? `<div class="detail-metrics">${metrics.map(([k, v]) => `<span class="metric-chip">${escHtml(k)}: ${escHtml(v)}</span>`).join("")}</div>` : "";
+    const pills = (n.span_refs || []).slice(0, 5).map(r => {
+      const sp = spanMap.get(r.split("#")[0]);
+      return `<span class="span-pill" data-span-ref="${escHtml(r)}" title="${escHtml(sp ? sp.summary : r)}">${escHtml(r)}</span>`;
     }).join("");
-    const extraSpans = (n.span_refs || []).length > 5 ? `<span style="font-size:10px;color:var(--text-muted);">+${n.span_refs.length - 5}</span>` : "";
-    const l1Badge = n.level === 1 ? `<span class="l1-idx">#${(n.order ?? 0) + 1}</span>` : "";
+    const extra = (n.span_refs || []).length > 5 ? `<span style="font-size:9.5px;color:var(--text-muted);">+${n.span_refs.length - 5}</span>` : "";
 
     return `
       <div class="node-card ${isExp ? "expanded" : ""} ${isSel ? "selected" : ""} ${isLin && !isSel ? "lineage" : ""} ${isDim ? "dim" : ""}"
-           data-node-id="${escHtml(n.node_id)}"
-           style="height:${h}px; --base-h:${h}px; --cat-color:${catColor}; --heat-alpha:${alpha};">
+           data-node-id="${escHtml(n.node_id)}" style="--cat-color:${catColor};--heat-alpha:${alpha};">
         <div class="dur-heat-bar"></div>
         <div class="node-head">
-          <span class="node-chevron" data-toggle-id="${escHtml(n.node_id)}" title="展开/收起详情">▶</span>
-          ${l1Badge}
+          <span class="node-chevron" data-toggle-id="${escHtml(n.node_id)}">▶</span>
+          ${l1Idx}
           <span class="node-title" title="${escHtml(n.title)}">${escHtml(n.title)}</span>
-          <div class="node-right-meta">
-            ${actorBadge}${splitBadge}${errBadge}${subCnt}
-            <span class="node-dur-text">${fmtDur(n.duration_ms)}</span>
-          </div>
+          <div class="node-right-meta">${actorBadge}${splitBadge}${errBadge}<span class="node-dur-text">${fmtDur(n.duration_ms)}</span></div>
         </div>
         <div class="node-detail">
           <div class="detail-summary">${escHtml(n.summary || "")}</div>
-          ${bulletsHtml}
-          ${outcomeHtml}
-          ${metricsHtml}
-          ${spanPills ? `<div class="detail-spans"><span style="font-size:10px;color:var(--text-muted);">Raw:</span>${spanPills}${extraSpans}</div>` : ""}
+          ${bulletsHtml}${outcomeHtml}${metricsHtml}
+          ${pills ? `<div class="detail-spans"><span style="font-size:9.5px;color:var(--text-muted);">Raw:</span>${pills}${extra}</div>` : ""}
         </div>
       </div>
     `;
   }
 
-  function renderSemanticView() {
-    const t = currentTrace();
-    if (!t) return;
-    const allNodes = t.hierarchy?.nodes || [];
-    const labels = t.hierarchy?.level_labels || ["阶段 (L1)", "任务 (L2)", "意图 (L3)"];
-    const lineageSet = getLineageSet(allNodes, state.selectedNodeId);
-    const visibleNodes = (state.focusBranch && lineageSet)
-      ? allNodes.filter(n => lineageSet.has(n.node_id))
-      : allNodes;
+  function renderSemanticAndRaw(preserveScroll = true) {
+    const doc = state.currentDoc;
+    if (!doc) return;
+    const scroller = $("canvasScroll");
+    const savedTop = scroller.scrollTop;
+    const savedLeft = scroller.scrollLeft;
 
-    const btnFocus = $("btnFocusBranch");
-    btnFocus.classList.toggle("hidden", state.view !== "semantic" || !state.selectedNodeId);
-    btnFocus.textContent = state.focusBranch ? "显示全部分支" : "聚焦分支";
+    const nodes = doc.hierarchy?.nodes || [];
+    const labels = doc.hierarchy?.level_labels || ["阶段 (L1)", "任务 (L2)", "意图 (L3)"];
+    const lineageSet = getLineageSet(nodes, state.selectedNodeId);
+    const spanMap = new Map((doc.spans || []).map(s => [s.span_id, s]));
 
-    const depth = t.hierarchy?.depth || 3;
-    const btnLvl = $("btnLevelWindow");
-    btnLvl.classList.toggle("hidden", state.view !== "semantic" || depth <= 3);
-    btnLvl.textContent = state.levelOffset === 0 ? "窗口: L1–L3" : "窗口: L2–L4";
-
-    const lvlStart = 1 + state.levelOffset;
-    for (let i = 0; i < 3; i++) {
-      const lvl = lvlStart + i;
-      const col = $(`col${i + 1}`);
-      const lvlNodes = visibleNodes.filter(n => n.level === lvl);
-      const scale = computeNodeScale(allNodes.filter(n => n.level === lvl));
-      col.innerHTML = `
-        <div class="col-header">
-          <span class="col-title">${escHtml(labels[lvl - 1] || ("L" + lvl))}</span>
-          <span class="col-count">${lvlNodes.length}</span>
-        </div>
-        <div class="col-body" id="colBody${i + 1}">
-          ${lvlNodes.map(n => renderNodeCardHtml(n, scale, lineageSet)).join("")}
-        </div>
-      `;
+    for (let lvl = 1; lvl <= 3; lvl++) {
+      const key = `l${lvl}`;
+      const lvlNodes = nodes.filter(n => n.level === lvl);
+      $(`title_${key}`).textContent = labels[lvl - 1] || `L${lvl}`;
+      $(`count_${key}`).textContent = lvlNodes.length;
+      $(`body_${key}`).innerHTML = lvlNodes.map(n => renderNodeCardHtml(n, lvlNodes, lineageSet, spanMap)).join("");
     }
 
-    // Bind card interactions
-    $("mindmapStage").querySelectorAll(".node-card").forEach(card => {
+    $("canvasStage").querySelectorAll(".node-card").forEach(card => {
       card.addEventListener("click", (e) => {
         if (e.target.closest(".span-pill")) {
-          const ref = e.target.closest(".span-pill").dataset.spanRef;
-          jumpToRawSpan(ref.split("#")[0]);
+          const sid = e.target.closest(".span-pill").dataset.spanRef.split("#")[0];
+          focusRawSpan(sid);
           return;
         }
         const nid = card.dataset.nodeId;
         if (e.target.closest(".node-chevron")) {
-          const scrollTop = $("viewSemantic").scrollTop;
           if (state.expandedNodes.has(nid)) state.expandedNodes.delete(nid);
           else state.expandedNodes.add(nid);
-          renderSemanticView();
-          requestAnimationFrame(() => { $("viewSemantic").scrollTop = scrollTop; });
+          renderSemanticAndRaw(true);
           return;
         }
         if (state.selectedNodeId === nid) {
@@ -878,161 +775,131 @@
           else state.expandedNodes.add(nid);
         } else {
           state.selectedNodeId = nid;
+          const node = nodes.find(x => x.node_id === nid);
+          if (node && node.span_refs && node.span_refs.length) {
+            state.selectedSpanId = node.span_refs[0].split("#")[0];
+          }
         }
-        renderTimeline();
-        renderSemanticView();
+        renderHeaderAndTimeline();
+        renderSemanticAndRaw(true);
       });
     });
 
-    layoutMindmapColumns(visibleNodes, lvlStart);
-    requestAnimationFrame(drawEdges);
+    renderRawList();
+    renderInspector();
+    layoutRightToLeft(nodes);
+    requestAnimationFrame(() => {
+      drawEdges(nodes, lineageSet);
+      if (preserveScroll) {
+        scroller.scrollTop = savedTop;
+        scroller.scrollLeft = savedLeft;
+      }
+    });
   }
 
-  function layoutMindmapColumns(visibleNodes, lvlStart) {
-    const GAP = 9;
-    const GROUP_EXTRA_GAP = 10;
-    const pos = new Map(); // node_id -> { top, height, center }
+  function layoutRightToLeft(nodes) {
+    const GAP = 7;
+    const GROUP_GAP = 10;
+    const pos = new Map();
 
-    // 1. Place rightmost visible column (lvlStart + 2) top-to-bottom with subtle parent-group gaps
-    const rightLvl = lvlStart + 2;
-    const rightNodes = visibleNodes.filter(n => n.level === rightLvl);
-    let y = 0;
-    let prevParent = null;
-    for (const n of rightNodes) {
+    // Lay out from finest (L3) -> L2 -> L1 (right-to-left)
+    const l3 = nodes.filter(n => n.level === 3);
+    let y = 0, prevP = null;
+    for (const n of l3) {
       const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
       if (!el) continue;
-      if (prevParent !== null && n.parent_id !== prevParent) y += GROUP_EXTRA_GAP;
+      if (prevP !== null && n.parent_id !== prevP) y += GROUP_GAP;
       el.style.top = `${y}px`;
-      const h = el.offsetHeight || 44;
-      pos.set(n.node_id, { top: y, height: h, center: y + h / 2 });
+      const h = el.offsetHeight || 42;
+      pos.set(n.node_id, { top: y, height: h });
       y += h + GAP;
-      prevParent = n.parent_id;
+      prevP = n.parent_id;
     }
-    let maxColH = y;
+    let maxH = y;
 
-    // 2. Place middle and left columns aligned to the vertical center of their visible children
-    for (let lvl = lvlStart + 1; lvl >= lvlStart; lvl--) {
-      const colNodes = visibleNodes.filter(n => n.level === lvl);
+    for (const lvl of [2, 1]) {
+      const list = nodes.filter(n => n.level === lvl);
       let cursor = 0;
-      for (const n of colNodes) {
+      for (const n of list) {
         const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
         if (!el) continue;
-        const h = el.offsetHeight || 44;
-        const childPos = (n.children_ids || []).map(cid => pos.get(cid)).filter(Boolean);
-        let desiredTop = cursor;
-        if (childPos.length) {
-          const minC = childPos[0].top;
-          const maxC = childPos[childPos.length - 1].top + childPos[childPos.length - 1].height;
-          desiredTop = (minC + maxC) / 2 - h / 2;
+        const h = el.offsetHeight || 42;
+        const cPos = (n.children_ids || []).map(cid => pos.get(cid)).filter(Boolean);
+        let desired = cursor;
+        if (cPos.length) {
+          const minC = cPos[0].top;
+          const maxC = cPos[cPos.length - 1].top + cPos[cPos.length - 1].height;
+          desired = (minC + maxC) / 2 - h / 2;
         }
-        const top = Math.max(cursor, Math.round(desiredTop));
+        const top = Math.max(cursor, Math.round(desired));
         el.style.top = `${top}px`;
-        pos.set(n.node_id, { top, height: h, center: top + h / 2 });
+        pos.set(n.node_id, { top, height: h });
         cursor = top + h + GAP;
       }
-      if (cursor > maxColH) maxColH = cursor;
+      if (cursor > maxH) maxH = cursor;
     }
-
-    // Set uniform height on all 3 col-body containers so scrolling & SVG match
-    for (let i = 1; i <= 3; i++) {
-      const cb = $(`colBody${i}`);
-      if (cb) cb.style.height = `${Math.max(maxColH + 24, 300)}px`;
+    for (const k of ["l1", "l2", "l3"]) {
+      const b = $(`body_${k}`);
+      if (b) b.style.height = `${Math.max(maxH + 24, 240)}px`;
     }
   }
 
-  function drawEdges() {
-    const t = currentTrace();
+  function drawEdges(nodes, lineageSet) {
     const svg = $("svgEdges");
-    const stage = $("mindmapStage");
-    if (!t || !svg || !stage || state.view !== "semantic") return;
-
+    const stage = $("canvasStage");
+    if (!svg || !stage) return;
     const stageRect = stage.getBoundingClientRect();
     svg.setAttribute("width", stage.scrollWidth);
     svg.setAttribute("height", stage.scrollHeight);
 
-    const nodes = t.hierarchy?.nodes || [];
-    const lineageSet = getLineageSet(nodes, state.selectedNodeId);
+    const byId = new Map(nodes.map(n => [n.node_id, n]));
+    const visibleLevels = [1, 2, 3].filter(lvl => state.cols[`l${lvl}`]);
     const paths = [];
 
-    for (const n of nodes) {
-      if (!n.children_ids || !n.children_ids.length) continue;
-      const pEl = stage.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
-      if (!pEl) continue;
-      const pr = pEl.getBoundingClientRect();
-      const x1 = pr.right - stageRect.left;
-      const y1 = pr.top - stageRect.top + pr.height / 2;
+    // Connect each adjacent pair of visible semantic levels (e.g. L1->L2, L2->L3, or L1->L3 if L2 collapsed!)
+    for (let i = 0; i < visibleLevels.length - 1; i++) {
+      const srcLvl = visibleLevels[i];
+      const dstLvl = visibleLevels[i + 1];
+      const srcNodes = nodes.filter(n => n.level === srcLvl);
+      for (const sn of srcNodes) {
+        const pEl = stage.querySelector(`[data-node-id="${CSS.escape(sn.node_id)}"]`);
+        if (!pEl) continue;
+        const pr = pEl.getBoundingClientRect();
+        const x1 = pr.right - stageRect.left;
+        const y1 = pr.top - stageRect.top + pr.height / 2;
 
-      for (const cid of n.children_ids) {
-        const cEl = stage.querySelector(`[data-node-id="${CSS.escape(cid)}"]`);
-        if (!cEl) continue;
-        const cr = cEl.getBoundingClientRect();
-        const x2 = cr.left - stageRect.left;
-        const y2 = cr.top - stageRect.top + cr.height / 2;
-        const dx = Math.max(20, (x2 - x1) * 0.48);
-        const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
-        let cls = "edge-path";
-        if (lineageSet) {
-          cls += (lineageSet.has(n.node_id) && lineageSet.has(cid)) ? " active" : " dim";
+        // Collect descendants at dstLvl
+        let targets = (sn.children_ids || []).map(id => byId.get(id)).filter(Boolean);
+        while (targets.length && targets[0].level < dstLvl) {
+          targets = targets.flatMap(t => (t.children_ids || []).map(id => byId.get(id)).filter(Boolean));
         }
-        paths.push(`<path class="${cls}" d="${d}" />`);
+        for (const tn of targets) {
+          const cEl = stage.querySelector(`[data-node-id="${CSS.escape(tn.node_id)}"]`);
+          if (!cEl) continue;
+          const cr = cEl.getBoundingClientRect();
+          const x2 = cr.left - stageRect.left;
+          const y2 = cr.top - stageRect.top + cr.height / 2;
+          const dx = Math.max(18, (x2 - x1) * 0.45);
+          const d = `M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}`;
+          let cls = "edge-path";
+          if (lineageSet) cls += (lineageSet.has(sn.node_id) && lineageSet.has(tn.node_id)) ? " active" : " dim";
+          paths.push(`<path class="${cls}" d="${d}" />`);
+        }
       }
     }
     svg.innerHTML = paths.join("");
   }
 
-  function renderCompactView() {
-    const t = currentTrace();
-    if (!t) return;
-    const l1 = (t.hierarchy?.nodes || []).filter(n => n.level === 1);
-    const scale = computeNodeScale(l1);
-    const col = $("compactColumn");
-    col.innerHTML = l1.map((n, idx) => {
-      const alpha = calcHeatAlpha(n.duration_ms, scale);
-      const catColor = n.actor === "user" ? "#6366F1" : (n.status === "error" ? "#DC2626" : (CAT_COLORS[n.category] || "#2563EB"));
-      const conn = idx > 0 ? `<div class="compact-connector"></div>` : "";
-      const metricEntries = Object.entries(n.metrics || {});
-      const metricsHtml = metricEntries.length
-        ? `<div class="detail-metrics" style="margin-top:6px;margin-bottom:0;">${metricEntries.map(([k, v]) => `<span class="metric-chip">${escHtml(k)}: ${escHtml(v)}</span>`).join("")}</div>`
-        : "";
-      return `
-        ${conn}
-        <div class="compact-card" data-nid="${escHtml(n.node_id)}" style="--cat-color:${catColor}; --heat-alpha:${alpha};">
-          <div class="dur-heat-bar" style="width:6px;"></div>
-          <div class="compact-top">
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span style="font-family:var(--font-mono);font-size:11px;color:var(--text-muted);">#${idx + 1}</span>
-              <span class="compact-title">${escHtml(n.title)}</span>
-              ${n.actor === "mixed" ? `<span class="badge badge-mixed">含用户参与</span>` : ""}
-              ${n.status === "error" ? `<span class="badge badge-error">含异常</span>` : ""}
-            </div>
-            <div style="display:flex;align-items:center;gap:8px;">
-              <span class="compact-jump">展开分支 →</span>
-              <span class="node-dur-text" style="font-size:11px;opacity:0.6;">${fmtDur(n.duration_ms)}</span>
-            </div>
-          </div>
-          <div style="font-size:12px;color:var(--text-primary);">${escHtml(n.summary || "")}</div>
-          ${n.outcome ? `<div class="compact-outcome"><strong>结论：</strong>${escHtml(n.outcome)}</div>` : ""}
-          ${metricsHtml}
-        </div>
-      `;
-    }).join("");
+  function renderRawList() {
+    const doc = state.currentDoc;
+    if (!doc) return;
+    const spans = doc.spans || [];
+    $("count_raw").textContent = spans.length;
 
-    col.querySelectorAll(".compact-card").forEach(card => {
-      card.addEventListener("click", () => {
-        state.selectedNodeId = card.dataset.nid;
-        state.expandedNodes.add(card.dataset.nid);
-        state.view = "semantic";
-        updateViewVisibility();
-        renderAll();
-      });
-    });
-  }
-
-  function renderRawView() {
-    const t = currentTrace();
-    if (!t) return;
-    const spans = t.spans || [];
+    const selNode = (doc.hierarchy?.nodes || []).find(n => n.node_id === state.selectedNodeId);
+    const linkedSet = new Set((selNode?.span_refs || []).map(r => r.split("#")[0]));
     const q = state.rawSearch.trim().toLowerCase();
+
     const filtered = spans.filter(s => {
       if (state.rawFilter === "error" && s.status !== "error") return false;
       if (state.rawFilter !== "all" && state.rawFilter !== "error" && s.kind !== state.rawFilter) return false;
@@ -1043,282 +910,223 @@
       return true;
     });
 
-    const scale = computeNodeScale(spans);
-    const list = $("rawList");
     if (!filtered.length) {
-      list.innerHTML = `<div style="padding:32px 16px;text-align:center;color:var(--text-muted);font-size:12.5px;">没有匹配的原始 Span（请尝试调整过滤条件或清空搜索）</div>`;
-      renderInspector();
+      $("rawList").innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);">无匹配 Span</div>`;
       return;
     }
+
     let lastTurn = null;
-    list.innerHTML = filtered.map(s => {
-      const alpha = calcHeatAlpha(s.duration_ms, scale);
+    $("rawList").innerHTML = filtered.map(s => {
+      const alpha = calcHeatAlpha(s.duration_ms, spans);
       const isAct = state.selectedSpanId === s.span_id;
-      const opsCnt = (s.atomic_ops || []).length;
-      const turnHdr = (s.turn_index !== lastTurn)
-        ? `<div class="raw-turn-sep">Turn ${s.turn_index}</div>`
-        : "";
+      const isLinked = linkedSet.has(s.span_id);
+      const turnHdr = s.turn_index !== lastTurn ? `<div class="raw-turn-sep">Turn ${s.turn_index}</div>` : "";
       lastTurn = s.turn_index;
-      const childRows = (s.atomic_ops || []).map((op, opIndex) => `
-        <div class="raw-row raw-row-child" data-span-id="${escHtml(s.span_id)}" title="${escHtml(op.command || op.verb)}">
-          <span class="raw-seq">↳${opIndex + 1}</span>
-          <span class="raw-kind kind-tool">${escHtml(op.category || "op")}</span>
-          <span class="raw-summary">${escHtml(op.command || op.verb || "原子操作")}</span>
-          <span class="raw-dur">${fmtDur(op.estimated_duration_ms)}</span>
-        </div>`).join("");
+      const ops = s.atomic_ops || [];
+      const bodyHtml = ops.length > 1
+        ? `<div class="raw-atomic-lines">${ops.slice(0, 6).map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}${ops.length > 6 ? `<div class="raw-atomic-line" style="color:var(--text-muted);">… +${ops.length - 6} ops</div>` : ""}</div>`
+        : `<div class="raw-summary" title="${escHtml(s.summary || s.name)}">${escHtml(s.summary || s.name)}</div>`;
       return `
         ${turnHdr}
-        <div class="raw-row ${isAct ? "active" : ""}" data-span-id="${escHtml(s.span_id)}">
-          <div class="dur-heat-bar" style="width:3.5px; --heat-alpha:${alpha};"></div>
+        <div class="raw-row ${isAct ? "active" : ""} ${isLinked && !isAct ? "linked" : ""}" data-span-id="${escHtml(s.span_id)}">
+          <div class="dur-heat-bar" style="width:3px;--heat-alpha:${alpha};"></div>
           <span class="raw-seq">#${s.seq}</span>
           <span class="raw-kind kind-${escHtml(s.kind)}">${escHtml(s.kind)}</span>
-          <span class="raw-summary" title="${escHtml(s.summary || s.name)}">${escHtml(s.summary || s.name)}</span>
-          ${opsCnt > 1 ? `<span class="raw-ops-tag">${opsCnt} ops</span>` : ""}
+          <div class="raw-content">${bodyHtml}</div>
           ${s.status === "error" ? `<span class="badge badge-error">ERR</span>` : ""}
           <span class="raw-dur">${fmtDur(s.duration_ms)}</span>
         </div>
-        ${childRows}
       `;
     }).join("");
 
-    list.querySelectorAll(".raw-row").forEach(row => {
+    $("rawList").querySelectorAll(".raw-row").forEach(row => {
       row.addEventListener("click", () => {
         state.selectedSpanId = row.dataset.spanId;
-        renderRawView();
+        renderRawList();
+        renderInspector();
       });
     });
-
-    renderInspector();
   }
 
   function renderInspector() {
-    const t = currentTrace();
-    if (!t) return;
-    const sp = (t.spans || []).find(s => s.span_id === state.selectedSpanId) || (t.spans || [])[0];
+    const doc = state.currentDoc;
+    if (!doc) return;
+    const sp = (doc.spans || []).find(s => s.span_id === state.selectedSpanId) || (doc.spans || [])[0];
     if (!sp) return;
     state.selectedSpanId = sp.span_id;
     $("inspTitle").textContent = `${sp.span_id} · ${sp.name} (Turn ${sp.turn_index})`;
     const body = $("inspBody");
-
     if (state.showRawJson) {
-      body.innerHTML = `<div class="insp-card"><div class="insp-label">Raw Unified Span JSON</div><pre class="code-block" style="max-height:70vh;">${escHtml(JSON.stringify(sp, null, 2))}</pre></div>`;
+      body.innerHTML = `<pre class="code-block" style="max-height:70vh;">${escHtml(JSON.stringify(sp, null, 2))}</pre>`;
       return;
     }
-
     const fmtVal = (v) => typeof v === "string" ? v : JSON.stringify(v, null, 2);
-    // Find semantic nodes referencing this span
-    const linkedNodes = (t.hierarchy?.nodes || []).filter(n =>
-      (n.span_refs || []).some(r => r === sp.span_id || r.startsWith(sp.span_id + "#"))
-    );
-    const backLinksHtml = linkedNodes.length
-      ? `<div class="insp-card"><div class="insp-label">关联语义节点（点击跳转）</div><div class="detail-spans">${linkedNodes.map(n =>
-          `<span class="span-pill" data-jump-node="${escHtml(n.node_id)}">L${n.level} · ${escHtml(n.title)}</span>`
-        ).join("")}</div></div>`
+    const linked = (doc.hierarchy?.nodes || []).filter(n => (n.span_refs || []).some(r => r === sp.span_id || r.startsWith(sp.span_id + "#")));
+    const backHtml = linked.length
+      ? `<div class="insp-card"><div class="insp-label">关联语义节点</div><div class="detail-spans">${linked.map(n => `<span class="span-pill" data-jump-node="${escHtml(n.node_id)}">L${n.level} · ${escHtml(n.title)}</span>`).join("")}</div></div>`
       : "";
     const opsHtml = (sp.atomic_ops && sp.atomic_ops.length)
-      ? `<div class="insp-card"><div class="insp-label">原子操作拆解 (${sp.atomic_ops.length} Atomic Ops)</div>${sp.atomic_ops.map(op => `
-          <div class="op-item">
-            <span class="badge badge-harness">${escHtml(op.category)}</span>
-            <span style="color:var(--accent);font-weight:600;flex-shrink:0;">${escHtml(op.verb)}</span>
-            <span style="flex:1;overflow-wrap:anywhere;word-break:normal;">${escHtml(op.command)}</span>
-            <span style="color:var(--text-muted);flex-shrink:0;">${fmtDur(op.estimated_duration_ms)}</span>
-          </div>`).join("")}</div>`
+      ? `<div class="insp-card"><div class="insp-label">原子操作 (${sp.atomic_ops.length})</div>${sp.atomic_ops.map(op => `<div class="op-item"><span class="badge badge-harness">${escHtml(op.category)}</span><span style="color:var(--accent);font-weight:600;flex-shrink:0;">${escHtml(op.verb)}</span><span style="flex:1;overflow-wrap:anywhere;">${escHtml(op.command)}</span></div>`).join("")}</div>`
       : "";
 
     body.innerHTML = `
       <div class="insp-card">
-        <div class="insp-label">Span 元信息</div>
-        <div style="display:flex;flex-wrap:wrap;gap:12px;font-family:var(--font-mono);font-size:11.5px;">
-          <span>Kind: <strong>${escHtml(sp.kind)}</strong> (${escHtml(sp.openinference_kind || "-")})</span>
-          <span>Status: <strong style="color:${sp.status === 'error' ? 'var(--error-accent)' : 'inherit'}">${escHtml(sp.status)}</strong></span>
-          <span>Duration: <strong>${fmtDur(sp.duration_ms)}</strong></span>
-          <span>Offset: <strong>+${fmtDur(sp.offset_ms)}</strong></span>
+        <div class="insp-label">元信息</div>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;font-family:var(--font-mono);font-size:11px;">
+          <span>Kind: <strong>${escHtml(sp.kind)}</strong></span>
+          <span>Status: <strong style="color:${sp.status==='error'?'var(--error-accent)':'inherit'}">${escHtml(sp.status)}</strong></span>
+          <span>Dur: <strong>${fmtDur(sp.duration_ms)}</strong></span>
         </div>
       </div>
-      ${backLinksHtml}
-      ${opsHtml}
+      ${backHtml}${opsHtml}
       ${sp.input !== null && sp.input !== undefined ? `<div class="insp-card"><div class="insp-label">Input</div><pre class="code-block">${escHtml(fmtVal(sp.input))}</pre></div>` : ""}
       ${sp.output !== null && sp.output !== undefined ? `<div class="insp-card"><div class="insp-label">Output</div><pre class="code-block">${escHtml(fmtVal(sp.output))}</pre></div>` : ""}
     `;
-    body.querySelectorAll("[data-jump-node]").forEach(pill => {
-      pill.addEventListener("click", () => {
-        const nid = pill.dataset.jumpNode;
-        state.selectedNodeId = nid;
-        state.expandedNodes.add(nid);
-        state.view = "semantic";
-        updateViewVisibility();
-        renderAll();
-        const card = document.querySelector(`[data-node-id="${CSS.escape(nid)}"]`);
-        if (card) card.scrollIntoView({ behavior: "smooth", block: "center" });
+    body.querySelectorAll("[data-jump-node]").forEach(p => {
+      p.addEventListener("click", () => {
+        state.selectedNodeId = p.dataset.jumpNode;
+        state.expandedNodes.add(p.dataset.jumpNode);
+        renderHeaderAndTimeline();
+        renderSemanticAndRaw(true);
       });
     });
   }
 
-  function jumpToRawSpan(spanId) {
+  function focusRawSpan(spanId) {
     state.selectedSpanId = spanId;
-    state.view = "raw";
-    state.rawFilter = "all";
-    state.rawSearch = "";
-    $("rawSearch").value = "";
-    updateViewVisibility();
-    renderRawView();
+    if (!state.cols.raw) { state.cols.raw = true; applyColumnVisibility(); }
+    if (!state.cols.inspector) { state.cols.inspector = true; applyColumnVisibility(); }
+    renderRawList();
+    renderInspector();
     const row = $("rawList").querySelector(`[data-span-id="${CSS.escape(spanId)}"]`);
-    if (row) row.scrollIntoView({ behavior: "smooth", block: "center" });
+    if (row) row.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
   }
 
-  function updateViewVisibility() {
-    $("viewSemantic").classList.toggle("hidden", state.view !== "semantic");
-    $("viewCompact").classList.toggle("hidden", state.view !== "compact");
-    $("viewRaw").classList.toggle("hidden", state.view !== "raw");
-    $("btnExpandAll").classList.toggle("hidden", state.view !== "semantic");
-    $("viewSwitcher").querySelectorAll(".seg-btn").forEach(btn => {
-      btn.classList.toggle("active", btn.dataset.view === state.view);
-    });
-  }
-
-  function renderCurrentView() {
-    if (state.view === "semantic") renderSemanticView();
-    else if (state.view === "compact") renderCompactView();
-    else renderRawView();
-  }
-
-  function renderAll() {
-    renderSidebar();
-    renderHeader();
-    renderTimeline();
-    updateViewVisibility();
-    renderCurrentView();
-  }
-
-  // Global Events
-  $("btnSidebar").addEventListener("click", () => {
-    $("sidebar").classList.toggle("collapsed");
-    setTimeout(drawEdges, 220);
-  });
-
-  $("viewSwitcher").querySelectorAll(".seg-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      state.view = btn.dataset.view;
-      updateViewVisibility();
-      renderCurrentView();
-    });
-  });
-
-  $("btnLevelWindow").addEventListener("click", () => {
-    state.levelOffset = state.levelOffset === 0 ? 1 : 0;
-    renderSemanticView();
-  });
-
-  $("btnFocusBranch").addEventListener("click", () => {
-    state.focusBranch = !state.focusBranch;
-    renderSemanticView();
-  });
-
-  document.addEventListener("keydown", (e) => {
-    if (document.activeElement && ["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
-    if (e.key === "Escape") {
-      state.selectedNodeId = null;
-      state.focusBranch = false;
-      renderTimeline();
-      renderCurrentView();
-    } else if (e.key === "1") {
-      state.view = "semantic"; updateViewVisibility(); renderCurrentView();
-    } else if (e.key === "2") {
-      state.view = "compact"; updateViewVisibility(); renderCurrentView();
-    } else if (e.key === "3") {
-      state.view = "raw"; updateViewVisibility(); renderCurrentView();
-    } else if (state.view === "raw" && (e.key === "ArrowDown" || e.key === "ArrowUp")) {
-      const rows = Array.from($("rawList").querySelectorAll(".raw-row"));
-      if (!rows.length) return;
-      e.preventDefault();
-      const idx = rows.findIndex(r => r.dataset.spanId === state.selectedSpanId);
-      const next = e.key === "ArrowDown" ? Math.min(rows.length - 1, idx + 1) : Math.max(0, idx - 1);
-      state.selectedSpanId = rows[next].dataset.spanId;
-      renderRawView();
-      rows[next].scrollIntoView({ block: "nearest" });
+  function renderWorkspace() {
+    const hasErr = !!state.loadError;
+    $("errorStage").classList.toggle("hidden", !hasErr);
+    $("canvasStage").classList.toggle("hidden", hasErr || !state.currentDoc);
+    if (hasErr) {
+      $("errorTitle").textContent = `无法解析 Trace: ${state.activeId}`;
+      $("errorDetail").textContent = state.loadError;
+      renderHeaderAndTimeline();
+      return;
     }
+    applyColumnVisibility();
+    renderHeaderAndTimeline();
+    renderSemanticAndRaw(false);
+  }
+
+  // Excel-style column resizers
+  document.querySelectorAll(".col-resizer").forEach(handle => {
+    handle.addEventListener("mousedown", (e) => {
+      e.preventDefault();
+      const col = $(`col_${handle.dataset.resize}`);
+      const startX = e.clientX;
+      const startW = col.offsetWidth;
+      handle.classList.add("dragging");
+      const onMove = (ev) => {
+        const nextW = Math.max(150, Math.min(900, startW + (ev.clientX - startX)));
+        col.style.width = `${nextW}px`;
+        if (state.currentDoc) {
+          const nodes = state.currentDoc.hierarchy?.nodes || [];
+          layoutRightToLeft(nodes);
+          drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId));
+        }
+      };
+      const onUp = () => {
+        handle.classList.remove("dragging");
+        window.removeEventListener("mousemove", onMove);
+        window.removeEventListener("mouseup", onUp);
+      };
+      window.addEventListener("mousemove", onMove);
+      window.addEventListener("mouseup", onUp);
+    });
   });
 
+  // Column visibility toggles & click collapsed-mid to restore
+  $("colToggles").querySelectorAll(".col-toggle-btn").forEach(btn => {
+    btn.addEventListener("click", () => {
+      const k = btn.dataset.col;
+      state.cols[k] = !state.cols[k];
+      applyColumnVisibility();
+      if (state.currentDoc) {
+        const nodes = state.currentDoc.hierarchy?.nodes || [];
+        requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
+      }
+    });
+  });
+  ["l1", "l2", "l3"].forEach(k => {
+    $(`col_${k}`).addEventListener("click", (e) => {
+      if ($(`col_${k}`).classList.contains("collapsed-mid")) {
+        state.cols[k] = true;
+        applyColumnVisibility();
+        if (state.currentDoc) {
+          const nodes = state.currentDoc.hierarchy?.nodes || [];
+          requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
+        }
+      }
+    });
+  });
+
+  $("btnSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
   $("btnExpandAll").addEventListener("click", () => {
-    const t = currentTrace();
-    if (!t) return;
+    if (!state.currentDoc) return;
     state.allExpanded = !state.allExpanded;
     state.expandedNodes.clear();
-    if (state.allExpanded) {
-      for (const n of (t.hierarchy?.nodes || [])) state.expandedNodes.add(n.node_id);
-    }
-    renderHeader();
-    renderSemanticView();
+    if (state.allExpanded) for (const n of (state.currentDoc.hierarchy?.nodes || [])) state.expandedNodes.add(n.node_id);
+    renderHeaderAndTimeline();
+    renderSemanticAndRaw(true);
   });
-
-  $("rawSearch").addEventListener("input", (e) => {
-    state.rawSearch = e.target.value;
-    renderRawView();
-  });
-
+  $("rawSearch").addEventListener("input", (e) => { state.rawSearch = e.target.value; renderRawList(); });
   document.querySelectorAll(".filter-chip").forEach(chip => {
     chip.addEventListener("click", () => {
       state.rawFilter = chip.dataset.kind;
       document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("active", c === chip));
-      renderRawView();
+      renderRawList();
     });
   });
-
   $("btnRawJsonToggle").addEventListener("click", () => {
     state.showRawJson = !state.showRawJson;
     $("btnRawJsonToggle").textContent = state.showRawJson ? "Formatted" : "Raw JSON";
     renderInspector();
   });
-
-  function relayoutAndDraw() {
-    const t = currentTrace();
-    if (t && state.view === "semantic") {
-      const allNodes = t.hierarchy?.nodes || [];
-      const lineageSet = getLineageSet(allNodes, state.selectedNodeId);
-      const visible = (state.focusBranch && lineageSet) ? allNodes.filter(n => lineageSet.has(n.node_id)) : allNodes;
-      layoutMindmapColumns(visible, 1 + state.levelOffset);
-      drawEdges();
-      updateTimelineViewport();
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      state.selectedNodeId = null;
+      renderHeaderAndTimeline();
+      renderSemanticAndRaw(true);
     }
-  }
-
-  function updateTimelineViewport() {
-    const track = $("timelineTrack");
-    const scroller = $("viewSemantic");
-    if (!track || !scroller || state.view !== "semantic") return;
-    let ind = track.querySelector(".timeline-viewport-ind");
-    if (!ind) {
-      ind = document.createElement("div");
-      ind.className = "timeline-viewport-ind";
-      track.appendChild(ind);
-    }
-    const maxScroll = scroller.scrollHeight - scroller.clientHeight;
-    if (maxScroll <= 20) {
-      ind.style.display = "none";
-      return;
-    }
-    const ratioStart = scroller.scrollTop / scroller.scrollHeight;
-    const ratioSpan = scroller.clientHeight / scroller.scrollHeight;
-    ind.style.display = "block";
-    ind.style.left = `${(ratioStart * 100).toFixed(2)}%`;
-    ind.style.width = `${Math.max(8, ratioSpan * 100).toFixed(2)}%`;
-  }
-
-  $("viewSemantic").addEventListener("scroll", () => requestAnimationFrame(updateTimelineViewport));
-
-  let resizeTimer = null;
-  window.addEventListener("resize", () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => requestAnimationFrame(relayoutAndDraw), 60);
   });
-  new ResizeObserver(() => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => requestAnimationFrame(relayoutAndDraw), 60);
-  }).observe($("mindmapStage"));
 
-  applyHashState();
-  renderAll();
-  requestAnimationFrame(updateTimelineViewport);
+  async function init() {
+    if (isServiceMode) {
+      const res = await fetch("/api/traces");
+      state.inventory = await res.json();
+      renderSidebar();
+      const first = state.inventory.examples[0] || state.inventory.root_traces[0] || (state.inventory.folders[0]?.traces[0]);
+      if (first) await selectTraceById(first.id);
+    } else {
+      state.inventory = {
+        root_traces: [],
+        folders: [],
+        examples: (embedded.traces || []).map((doc, idx) => ({
+          id: `example:${idx}`,
+          name: doc.meta?.trace_id || `trace_${idx}`,
+          title: doc.meta?.title || `Trace ${idx + 1}`,
+          harness: doc.meta?.harness || "generic",
+          scenario: doc.meta?.scenario || "general",
+          span_count: (doc.spans || []).length,
+          duration_ms: doc.meta?.duration_ms || 0,
+          status: "ok",
+        })),
+      };
+      renderSidebar();
+      if (state.inventory.examples.length) await selectTraceById("example:0");
+    }
+  }
+
+  init();
 })();
 </script>
 </body>

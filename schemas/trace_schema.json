@@ -165,7 +165,7 @@
         },
         "category": {
           "type": "string",
-          "enum": ["explore", "plan", "edit", "execute", "verify", "debug", "optimize", "user_input", "wait", "synthesize"]
+          "description": "Soft reference category assigned by Agent (e.g. explore, plan, edit, execute, profile, verify, debug, user_input, wait, synthesize)."
         },
         "started_at": { "type": ["string", "null"] },
         "ended_at": { "type": ["string", "null"] },
