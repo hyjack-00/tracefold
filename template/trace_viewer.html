@@ -62,7 +62,6 @@
   .badge-perf { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .badge-general { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
   .badge-model { background: #ECFEFF; color: #0E7490; border-color: #A5F3FC; }
-  .badge-analyzer { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .intent-tag {
     font-family: var(--font-mono); font-size: 9.5px; line-height: 1; padding: 2px 6px;
     border: 1px solid; border-radius: 999px; white-space: nowrap; flex: 0 0 auto;
@@ -703,14 +702,12 @@ __TRACE_PAYLOADS__
 
   function renderTraceItemHtml(item) {
     const isAct = state.activeId === item.id;
-    const analyzer = resolveAnalyzer(item);
     return `
       <div class="trace-item ${isAct ? "active" : ""}" data-tid="${escHtml(item.id)}">
         <div class="trace-item-title">${escHtml(item.title || item.name)}</div>
         <div style="display:flex;gap:4px;margin-bottom:3px;flex-wrap:wrap;">
           <span class="badge badge-harness" style="font-size:9px;padding:0 5px;" title="Agent">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Agent")}</span>
           <span class="badge badge-model" style="font-size:9px;padding:0 5px;" title="原始模型">${escHtml(item.model || "模型未知")}</span>
-          ${analyzer ? `<span class="badge badge-analyzer" style="font-size:9px;padding:0 5px;" title="Analyzer: ${escHtml(analyzer.title)}">AN: ${escHtml(analyzer.short)}</span>` : ""}
         </div>
         ${item.span_count ? `<div class="trace-item-meta"><span>${item.span_count} spans</span><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
       </div>
