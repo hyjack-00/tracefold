@@ -811,7 +811,6 @@ __TRACE_PAYLOADS__
     const tid = state.activeId;
     const cache = state.docCache.get(tid);
     if (!cache || cache.toolsLoaded) return true;
-    if (state.toolsLoading) return false;
     state.toolsLoading = true;
     state.toolsError = "";
     try {
