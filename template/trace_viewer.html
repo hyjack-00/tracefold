@@ -163,12 +163,13 @@
   .edge-path.dim { opacity: 0.36; }
   .edge-path.active { stroke: #2563EB; stroke-width: 2.1; opacity: 0.96; }
 
-  /* Resizable Column Wrapper */
+  /* Resizable Column Wrapper: border-right on header aligns pixel-exact with resizer at right: 0 */
   .canvas-col {
     position: relative; flex: 0 0 auto; display: flex; flex-direction: column; z-index: 3;
-    padding-right: 16px; margin-right: 20px;
+    padding-right: 0; margin-right: 26px;
   }
-  .canvas-col.is-raw, .canvas-col.is-inspector { padding-right: 12px; margin-right: 6px; }
+  .canvas-col.is-raw { margin-right: 14px; }
+  .canvas-col.is-inspector { margin-right: 0; }
   .canvas-col.collapsed-col {
     width: 30px !important; padding-right: 0; margin-right: 16px;
     background: rgba(241, 245, 249, 0.82); border: 1px dashed var(--border-strong); border-radius: 7px;
@@ -176,9 +177,10 @@
   }
   .canvas-col.collapsed-col .col-body,
   .canvas-col.collapsed-col .col-resizer,
-  .canvas-col.collapsed-col .col-count { display: none; }
+  .canvas-col.collapsed-col .col-count,
+  .canvas-col.collapsed-col .depth-controls { display: none !important; }
   .canvas-col.collapsed-col .col-header {
-    border-bottom: none; padding: 10px 0; writing-mode: vertical-rl; text-orientation: mixed;
+    border-bottom: none; border-right: none; padding: 10px 0; writing-mode: vertical-rl; text-orientation: mixed;
     background: transparent; position: sticky; top: 10px; gap: 6px;
   }
   .canvas-col.collapsed-col .col-tri { transform: rotate(-90deg); }
@@ -186,7 +188,7 @@
   .col-header {
     position: sticky; top: 0; z-index: 12;
     background: rgba(248, 250, 252, 0.96); backdrop-filter: blur(6px);
-    padding: 5px 10px 7px 4px; margin-bottom: 8px;
+    padding: 5px 8px 7px 4px; margin-bottom: 8px;
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
     border-bottom: 1px solid var(--border);
     border-right: 1.5px solid #CBD5E1;
@@ -198,9 +200,9 @@
   .col-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; white-space: nowrap; }
   .col-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 0 6px; border-radius: 99px; }
 
-  /* Header-only visible boundary; resizer highlights on hover/drag */
+  /* Resizer sits pixel-exact on the right edge matching col-header border-right */
   .col-resizer {
-    position: absolute; top: 0; right: 0; width: 10px; bottom: 0;
+    position: absolute; top: 0; right: -5px; width: 10px; bottom: 0;
     cursor: col-resize; z-index: 20;
   }
   .col-resizer::after {
@@ -209,17 +211,17 @@
   }
   .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
 
-  /* U / A / T Compact Display-Depth Inputs in Raw Header */
-  .depth-controls { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
+  /* U: / A: / T: Clean Left-Aligned Display-Depth Inputs */
+  .depth-controls { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
   .depth-chip {
-    display: inline-flex; align-items: center; gap: 2px;
-    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 5px;
-    padding: 1px 4px; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 1px;
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 4px;
+    padding: 1px 4px; font-family: var(--font-mono); font-size: 10px; font-weight: 650;
   }
   .depth-chip input {
-    width: 24px; border: none; outline: none; background: transparent;
+    width: 18px; border: none; outline: none; background: transparent;
     font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--text-primary);
-    text-align: center; -moz-appearance: textfield;
+    text-align: left; padding-left: 1px; -moz-appearance: textfield;
   }
   .depth-chip input::-webkit-outer-spin-button, .depth-chip input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
   .depth-u { color: #4F46E5; border-color: #C7D2FE; }
@@ -227,6 +229,7 @@
   .depth-t { color: #0369A1; border-color: #BAE6FD; }
 
   .col-body { position: relative; width: 100%; }
+  .canvas-col.is-inspector .col-body { flex: 1 1 auto; }
 
   /* Semantic Node Card (Uniform Compact Height, Bullet Dot on Left, Red Heat Bar on Right) */
   .node-card {
@@ -294,8 +297,8 @@
   .filter-chip.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
 
   .raw-turn-sep {
-    padding: 4px 10px; background: #EFF6FF; border-top: 2px solid #93C5FD; border-bottom: 1px solid #DBEAFE;
-    font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #1D4ED8; text-transform: uppercase;
+    padding: 4px 10px; background: #EEF2FF; border-top: 2px solid #818CF8; border-bottom: 1px solid #E0E7FF;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #4338CA; text-transform: uppercase;
     letter-spacing: 0.04em;
   }
   .raw-row {
@@ -450,9 +453,9 @@
           <div class="col-header" data-toggle-col="raw" title="点击折叠/展开此列">
             <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">原始 Trace</span><span class="col-count" id="count_raw">0</span></div>
             <div class="depth-controls" title="展示行数力度：U(User) / A(Agent) / T(Tool)">
-              <label class="depth-chip depth-u">U<input type="number" id="depthU" min="1" max="10" value="2" /></label>
-              <label class="depth-chip depth-a">A<input type="number" id="depthA" min="1" max="10" value="2" /></label>
-              <label class="depth-chip depth-t">T<input type="number" id="depthT" min="1" max="10" value="3" /></label>
+              <label class="depth-chip depth-u">U:<input type="number" id="depthU" min="1" max="10" value="2" /></label>
+              <label class="depth-chip depth-a">A:<input type="number" id="depthA" min="1" max="10" value="2" /></label>
+              <label class="depth-chip depth-t">T:<input type="number" id="depthT" min="1" max="10" value="3" /></label>
             </div>
           </div>
           <div class="col-body" id="body_raw">
@@ -500,11 +503,22 @@
     profile: "#7C3AED", optimize: "#7C3AED", verify: "#059669", debug: "#D97706",
     user_input: "#6366F1", wait: "#9333EA", synthesize: "#0D9488",
   };
-  const SCENARIO_MAP = {
-    fault_reproduction: { label: "历史故障复现", cls: "badge-fault" },
-    performance_optimization: { label: "性能优化分析", cls: "badge-perf" },
-    general: { label: "通用 Trace", cls: "badge-general" },
-  };
+  // Flexible Agent-defined trace tag resolver (no rigid hardcoded enum)
+  function resolveTraceTag(meta) {
+    if (meta?.tag && typeof meta.tag === "object" && meta.tag.label) {
+      return { label: meta.tag.label, color: meta.tag.color || "#2563EB" };
+    }
+    if (meta?.tag_label) {
+      return { label: meta.tag_label, color: meta.tag_color || "#2563EB" };
+    }
+    const sc = meta?.scenario || "";
+    if (sc === "fault_reproduction") return { label: "故障复现", color: "#B91C1C" };
+    if (sc === "performance_optimization") return { label: "性能分析", color: "#6D28D9" };
+    return { label: sc && sc !== "general" ? sc : "Trace", color: "#1D4ED8" };
+  }
+  function tagStyle(color) {
+    return `color:${color};border-color:${color}33;background:${color}12;`;
+  }
   const HARNESS_MAP = { codex: "Codex", claude_code: "Claude Code", hy: "HY", generic: "Generic" };
 
   let embedded = { traces: [] };
@@ -576,14 +590,14 @@
   }
 
   function renderTraceItemHtml(item) {
-    const sc = SCENARIO_MAP[item.scenario] || SCENARIO_MAP.general;
+    const tag = resolveTraceTag(item);
     const isAct = state.activeId === item.id;
     return `
       <div class="trace-item ${isAct ? "active" : ""}" data-tid="${escHtml(item.id)}">
         <div class="trace-item-title">${escHtml(item.title || item.name)}</div>
         <div style="display:flex;gap:4px;margin-bottom:3px;flex-wrap:wrap;">
           <span class="badge badge-harness" style="font-size:9px;padding:0 5px;">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Trace")}</span>
-          <span class="badge ${sc.cls}" style="font-size:9px;padding:0 5px;">${sc.label}</span>
+          <span class="badge" style="font-size:9px;padding:0 5px;${tagStyle(tag.color)}">${escHtml(tag.label)}</span>
           ${item.status === "error" ? `<span class="badge badge-error">异常</span>` : ""}
         </div>
         ${item.span_count ? `<div class="trace-item-meta"><span>${item.span_count} spans</span><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
@@ -675,7 +689,7 @@
       return;
     }
     const m = doc.meta || {};
-    const sc = SCENARIO_MAP[m.scenario] || SCENARIO_MAP.general;
+    const tag = resolveTraceTag(m);
     const l1 = (doc.hierarchy?.nodes || []).filter(n => n.level === 1);
     const activeDur = l1.reduce((a, b) => a + (b.duration_ms || 0), 0) || m.duration_ms || 0;
 
@@ -683,7 +697,7 @@
     $("hdrSubtitle").textContent = m.subtitle || m.cwd || "";
     $("hdrHarness").textContent = HARNESS_MAP[m.harness] || m.harness || "Trace";
     const scEl = $("hdrScenario");
-    scEl.textContent = sc.label; scEl.className = `badge ${sc.cls}`;
+    scEl.textContent = tag.label; scEl.className = "badge"; scEl.setAttribute("style", tagStyle(tag.color));
     $("statModel").textContent = m.model || "-";
     $("statDuration").textContent = fmtDur(activeDur);
     $("statCounts").textContent = `${(doc.spans || []).length}`;
@@ -822,20 +836,14 @@
     });
   }
 
-  function resolveL3AnchorMap(nodes, visibleSpanIds, allSpans) {
-    // Map each L3 node -> its anchor visible span_id (first visible mapped span, or nearest preceding visible span)
+  function resolveNodeAnchorMap(lvlNodes, visibleSpanIds, allSpans) {
     const visibleSet = new Set(visibleSpanIds);
     const spanSeq = new Map(allSpans.map((s, i) => [s.span_id, i]));
     const anchors = new Map();
-    const l3 = nodes.filter(n => n.level === 3);
-    for (const n of l3) {
+    for (const n of lvlNodes) {
       const refs = (n.span_refs || []).map(r => r.split("#")[0]);
       const direct = refs.find(sid => visibleSet.has(sid));
-      if (direct) {
-        anchors.set(n.node_id, direct);
-        continue;
-      }
-      // Fallback: nearest preceding visible span in chronological order
+      if (direct) { anchors.set(n.node_id, direct); continue; }
       const firstIdx = refs.map(sid => spanSeq.get(sid)).filter(x => x !== undefined).sort((a, b) => a - b)[0];
       if (firstIdx !== undefined) {
         let best = null;
@@ -849,66 +857,96 @@
     return anchors;
   }
 
+  function autoFitSemanticColumnWidths(nodes) {
+    for (let lvl = 1; lvl <= 3; lvl++) {
+      const col = $(`col_l${lvl}`);
+      if (!col || col.dataset.userResized === "1") continue;
+      const lvlNodes = nodes.filter(n => n.level === lvl);
+      const maxChars = lvlNodes.reduce((m, n) => Math.max(m, (n.title || "").length), 8);
+      // Estimate ~12.5px per CJK char + ~95px for dot, badges, duration
+      const w = Math.max(195, Math.min(275, Math.round(maxChars * 12.5 + 95)));
+      col.style.width = `${w}px`;
+    }
+  }
+
   function layoutRightToLeft(nodes) {
-    const GAP = 7;
-    const GROUP_GAP = 10;
+    const GAP = 3;         // Tight sibling spacing
+    const GROUP_GAP = 6;   // Subtle cousin group spacing
     const pos = new Map();
     const doc = state.currentDoc;
     const allSpans = doc?.spans || [];
+    const byId = new Map(nodes.map(n => [n.node_id, n]));
 
-    // Clear any previous dynamic spacers on raw rows before measuring
+    // Clear previous dynamic spacers on raw rows and turn headers
     const rawBody = $("body_raw");
     if (rawBody) {
-      rawBody.querySelectorAll(".raw-row").forEach(r => { r.style.marginTop = ""; });
+      rawBody.querySelectorAll(".raw-row, .raw-turn-sep").forEach(r => { r.style.marginTop = ""; });
     }
 
+    const visibleLevels = [1, 2, 3].filter(lvl => state.cols[`l${lvl}`]);
+    if (!visibleLevels.length) {
+      for (const k of ["l1", "l2", "l3"]) { const b = $(`body_${k}`); if (b) b.style.height = "0px"; }
+      return;
+    }
+
+    const rightmostLvl = visibleLevels[visibleLevels.length - 1];
+    const rightmostNodes = nodes.filter(n => n.level === rightmostLvl);
     const visibleRows = rawBody && state.cols.raw ? Array.from(rawBody.querySelectorAll(".raw-row")) : [];
     const visibleIds = visibleRows.map(r => r.dataset.spanId);
-    const l3Anchors = resolveL3AnchorMap(nodes, visibleIds, allSpans);
+    const anchorMap = (rawBody && state.cols.raw && visibleIds.length)
+      ? resolveNodeAnchorMap(rightmostNodes, visibleIds, allSpans)
+      : new Map();
 
-    // 1. Lay out L3 TOP-aligned to its anchor raw row; if L3 pushes past the raw row, push the raw row down 1-to-1!
-    const l3 = nodes.filter(n => n.level === 3);
+    // 1. Lay out the RIGHTMOST VISIBLE semantic column (e.g. L3, or L2 when L3 is collapsed!)
     const pushedSpans = new Set();
-    let cursor3 = 0, prevP = null;
-    for (const n of l3) {
+    let cursorR = 0, prevP = null;
+    for (const n of rightmostNodes) {
       const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
       if (!el) continue;
-      if (prevP !== null && n.parent_id !== prevP) cursor3 += GROUP_GAP;
+      if (prevP !== null && n.parent_id !== prevP) cursorR += GROUP_GAP;
       const h = el.offsetHeight || 40;
-      const anchorSid = l3Anchors.get(n.node_id);
-      let desired = cursor3;
+      const anchorSid = anchorMap.get(n.node_id);
+      let desired = cursorR;
       if (anchorSid && rawBody && state.cols.raw) {
         const rowEl = rawBody.querySelector(`.raw-row[data-span-id="${CSS.escape(anchorSid)}"]`);
         if (rowEl) {
           const baseTop = rawBody.getBoundingClientRect().top;
+          // If this row is immediately preceded by its Turn header, keep Turn + User glued together!
+          const prevEl = rowEl.previousElementSibling;
+          const pushTarget = (prevEl && prevEl.classList.contains("raw-turn-sep")) ? prevEl : rowEl;
           const rowTop = rowEl.getBoundingClientRect().top - baseTop;
-          if (!pushedSpans.has(anchorSid) && cursor3 > rowTop + 2) {
-            // Push raw row down so the first L3 intent aligns 1-to-1 horizontally!
-            rowEl.style.marginTop = `${Math.round(cursor3 - rowTop)}px`;
-            desired = cursor3;
+          if (!pushedSpans.has(anchorSid) && cursorR > rowTop + 2) {
+            pushTarget.style.marginTop = `${Math.round(cursorR - rowTop)}px`;
+            desired = cursorR;
           } else {
             desired = rowTop;
           }
           pushedSpans.add(anchorSid);
         }
       }
-      const top = Math.max(cursor3, Math.round(desired));
+      const top = Math.max(cursorR, Math.round(desired));
       el.style.top = `${top}px`;
       pos.set(n.node_id, { top, height: h });
-      cursor3 = top + h + GAP;
+      cursorR = top + h + GAP;
       prevP = n.parent_id;
     }
-    let maxH = cursor3;
+    let maxH = cursorR;
 
-    // 2. Lay out L2 aligned to L3 center, then L1 aligned to L2 center
-    for (const lvl of [2, 1]) {
+    // 2. Lay out remaining visible semantic columns from right to left (aligned to direct visible descendants!)
+    for (let i = visibleLevels.length - 2; i >= 0; i--) {
+      const lvl = visibleLevels[i];
+      const nextVisLvl = visibleLevels[i + 1];
       const list = nodes.filter(n => n.level === lvl);
       let cursor = 0;
       for (const n of list) {
         const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
         if (!el) continue;
         const h = el.offsetHeight || 40;
-        const cPos = (n.children_ids || []).map(cid => pos.get(cid)).filter(Boolean);
+        let desc = (n.children_ids || []).map(id => byId.get(id)).filter(Boolean);
+        while (desc.length && desc[0].level < nextVisLvl) {
+          desc = desc.flatMap(d => (d.children_ids || []).map(id => byId.get(id)).filter(Boolean));
+        }
+        const cPos = desc.map(d => pos.get(d.node_id)).filter(Boolean);
         let desired = cursor;
         if (cPos.length) {
           const minC = cPos[0].top;
@@ -922,11 +960,12 @@
       }
       if (cursor > maxH) maxH = cursor;
     }
-    const rawH = rawBody ? rawBody.offsetHeight : 0;
-    const finalH = Math.max(maxH + 24, rawH + 24, 240);
-    for (const k of ["l1", "l2", "l3"]) {
-      const b = $(`body_${k}`);
-      if (b) b.style.height = `${finalH}px`;
+
+    const rawH = (rawBody && state.cols.raw) ? rawBody.offsetHeight : 0;
+    const finalH = Math.max(maxH + 16, rawH + 16, 200);
+    for (const lvl of [1, 2, 3]) {
+      const b = $(`body_l${lvl}`);
+      if (b) b.style.height = state.cols[`l${lvl}`] ? `${finalH}px` : "0px";
     }
   }
 
@@ -984,7 +1023,7 @@
         visibleIds.push(row.dataset.spanId);
       });
       const allSpans = state.currentDoc?.spans || [];
-      const l3Anchors = resolveL3AnchorMap(nodes, visibleIds, allSpans);
+      const anchorMap = resolveNodeAnchorMap(srcNodes, visibleIds, allSpans);
 
       for (const sn of srcNodes) {
         const pEl = stage.querySelector(`[data-node-id="${CSS.escape(sn.node_id)}"]`);
@@ -993,12 +1032,7 @@
         const x1 = pr.right - stageRect.left;
         const y1 = pr.top - stageRect.top + pr.height / 2;
 
-        // Find anchor span_id (if sn is L3 use l3Anchors, else first descendant L3 anchor)
-        let anchorSid = l3Anchors.get(sn.node_id);
-        if (!anchorSid) {
-          const firstRef = (sn.span_refs || []).map(r => r.split("#")[0]).find(sid => rawEls.has(sid));
-          anchorSid = firstRef || null;
-        }
+        const anchorSid = anchorMap.get(sn.node_id);
         const targetRow = anchorSid ? rawEls.get(anchorSid) : null;
         if (!targetRow) continue;
 
@@ -1198,6 +1232,8 @@
       renderHeaderAndTimeline();
       return;
     }
+    // Auto-fit semantic column widths to current trace's title lengths
+    autoFitSemanticColumnWidths(state.currentDoc?.hierarchy?.nodes || []);
     // If trace has no User/Agent spans (e.g. tool-only export), auto-enable T so it's not empty
     const spans = state.currentDoc?.spans || [];
     const hasUA = spans.some(s => s.kind === "user" || s.kind === "assistant" || s.kind === "reasoning");
@@ -1219,6 +1255,7 @@
       const onMove = (ev) => {
         const nextW = Math.max(150, Math.min(900, startW + (ev.clientX - startX)));
         col.style.width = `${nextW}px`;
+        col.dataset.userResized = "1";
         if (state.currentDoc) {
           const nodes = state.currentDoc.hierarchy?.nodes || [];
           layoutRightToLeft(nodes);
