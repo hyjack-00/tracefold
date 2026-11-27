@@ -97,6 +97,8 @@ def check_semantic_quality(doc: Dict[str, Any]) -> Dict[str, Any]:
         errors.append("hierarchy 中没有语义节点")
     if provenance == "baseline":
         errors.append("hierarchy.provenance=baseline：这是自动基线，不是语义聚合结果")
+    elif provenance == "skeleton":
+        errors.append("hierarchy.provenance=skeleton：这是内容为空的骨架，不是语义聚合结果")
     elif provenance is None:
         warnings.append("hierarchy.provenance 缺失，无法区分人工语义层与自动基线")
     elif provenance != "semantic":

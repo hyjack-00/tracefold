@@ -16,7 +16,7 @@ if ROOT_DIR not in sys.path:
 from adapters import load_trace
 from aggregator import (
     apply_semantic_overlay,
-    build_baseline_hierarchy,
+    build_empty_skeleton,
     check_semantic_quality,
     validate_hierarchy,
 )
@@ -62,7 +62,7 @@ def build_bundle(
                 overlay = json.load(fh)
             doc = apply_semantic_overlay(doc, overlay)
         else:
-            doc["hierarchy"] = build_baseline_hierarchy(doc)
+            doc["hierarchy"] = build_empty_skeleton(doc)
         errors, warnings = validate_hierarchy(doc)
         if errors:
             raise ValueError(f"Validation failed for {src}:\n" + "\n".join(errors))
@@ -134,7 +134,7 @@ def main() -> None:
     parser.add_argument(
         "--strict",
         action="store_true",
-        help="Fail when the hierarchy is an auto-baseline or has semantic-quality errors.",
+        help="Fail when the hierarchy is an empty skeleton or has semantic-quality errors.",
     )
     args = parser.parse_args()
 

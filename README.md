@@ -32,13 +32,13 @@ python3 scripts/import_trace_bundle.py /path/to/traces.zip
 
 ## 语义质量门禁
 
-`aggregated/` 只接受人工语义层，自动基线（`阶段1·查看与定位` 之类）只能作为预览。写入最终 JSON 前运行：
+`aggregated/` 只接受人工语义层。自动生成的「空骨架」只保留层级/时间/span 引用，不写标题、摘要和结论；写入最终 JSON 前运行：
 
 ```bash
 python3 scripts/check_semantic_quality.py .trace/TRACE_demo/aggregated/trace.json
 ```
 
-检查器会拒绝基线、分类词标题、`包含 N 个子项` 式结论和子标题拼接摘要；构建时也可加 `--strict`。前端不展示质量标签，交付前请以 checker 退出码为准。详见 [`SKILL.md`](SKILL.md) 第 1–2 节。
+检查器会拒绝空骨架、分类词标题、`包含 N 个子项` 式结论和子标题拼接摘要；构建时也可加 `--strict`。前端不展示质量标签，交付前请以 checker 退出码为准。详见 [`SKILL.md`](SKILL.md) 第 1–2 节。
 
 ## 静态 HTML 导出
 

@@ -41,7 +41,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from adapters import load_trace
-from aggregator import apply_semantic_overlay, build_baseline_hierarchy
+from aggregator import apply_semantic_overlay, build_empty_skeleton
 
 STORE = ROOT / ".trace"
 EXAMPLES_BUNDLE = ROOT / "examples" / "bundle.json"
@@ -195,7 +195,7 @@ def load_trace_by_id(
             data = json.loads(jf.read_text(encoding="utf-8"))
             if isinstance(data, dict) and "meta" in data and "spans" in data:
                 if not (data.get("hierarchy") or {}).get("nodes"):
-                    data["hierarchy"] = build_baseline_hierarchy(data)
+                    data["hierarchy"] = build_empty_skeleton(data)
                 return data
 
     # 3. Fallback: try parsing a raw .jsonl trace inside raw/
@@ -205,7 +205,7 @@ def load_trace_by_id(
         if jsonl_files:
             doc = load_trace(str(jsonl_files[0]), title=target.name.removeprefix("TRACE_"))
             if doc.get("spans"):
-                doc["hierarchy"] = build_baseline_hierarchy(doc)
+                doc["hierarchy"] = build_empty_skeleton(doc)
                 return doc
 
     # Could not parse any valid trace -> return explicit diagnostic error
@@ -315,7 +315,7 @@ def build_snapshot_bundle(
         try:
             doc = load_trace_by_id(tid, store_dir=store, examples_bundle=examples_path)
             if not (doc.get("hierarchy") or {}).get("nodes"):
-                doc["hierarchy"] = build_baseline_hierarchy(doc)
+                doc["hierarchy"] = build_empty_skeleton(doc)
         except Exception as exc:
             errors[tid] = str(exc)
             doc = {

@@ -8,6 +8,7 @@ from pathlib import Path
 from aggregator import (
     apply_semantic_overlay,
     build_baseline_hierarchy,
+    build_empty_skeleton,
     check_semantic_quality,
     summarize_quality,
 )
@@ -58,6 +59,22 @@ class TestSemanticQuality(unittest.TestCase):
         summary = summarize_quality(result)
         self.assertEqual(summary["verdict"], "baseline")
         self.assertLessEqual(len(summary["samples"]), 5)
+
+    def test_empty_skeleton_has_no_text_and_is_rejected(self) -> None:
+        doc = {
+            "meta": {"title": "skeleton"},
+            "spans": make_tool_spans(12),
+        }
+        doc["hierarchy"] = build_empty_skeleton(doc)
+        self.assertEqual(doc["hierarchy"]["provenance"], "skeleton")
+        for node in doc["hierarchy"]["nodes"]:
+            self.assertEqual(node["title"], "")
+            self.assertEqual(node["summary"], "")
+            self.assertEqual(node["outcome"], "")
+            self.assertEqual(node["bullets"], [])
+        result = check_semantic_quality(doc)
+        self.assertEqual(result["verdict"], "baseline")
+        self.assertTrue(any("skeleton" in e for e in result["errors"]))
 
     def test_hand_written_examples_are_semantic(self) -> None:
         bundle = json.loads((ROOT / "examples" / "bundle.json").read_text(encoding="utf-8"))

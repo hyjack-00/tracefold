@@ -348,6 +348,24 @@ def build_baseline_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
     }
 
 
+def build_empty_skeleton(doc: Dict[str, Any]) -> Dict[str, Any]:
+    """Build structure-only nodes with no semantic text.
+
+    This is deliberately not a preview: titles, summaries, bullets and outcomes
+    stay empty so a skeleton can never be mistaken for finished analysis. Only
+    node ids, levels, parent links, timing and span refs are kept.
+    """
+    hierarchy = build_baseline_hierarchy(doc)
+    for node in hierarchy.get("nodes") or []:
+        node["title"] = ""
+        node["summary"] = ""
+        node["bullets"] = []
+        node["outcome"] = ""
+        node["metrics"] = {}
+    hierarchy["provenance"] = "skeleton"
+    return hierarchy
+
+
 def validate_hierarchy(doc: Dict[str, Any]) -> Tuple[List[str], List[str]]:
     """Validate hierarchy constraints. Returns (errors, warnings)."""
     errors: List[str] = []
