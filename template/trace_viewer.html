@@ -209,15 +209,14 @@
 
   .col-body { position: relative; width: 100%; }
 
-  /* Semantic Node Card (Uniform Compact Height!) */
+  /* Semantic Node Card (Uniform Compact Height, Bullet Dot on Left, Red Heat Bar on Right) */
   .node-card {
-    position: absolute; left: 0; right: 0; min-height: 42px;
+    position: absolute; left: 0; right: 0; min-height: 40px;
     background: var(--bg-surface); border: 1px solid var(--border); border-radius: 7px;
     box-shadow: var(--shadow-xs); display: flex; flex-direction: column; justify-content: center;
     padding: 6px 12px 6px 10px; cursor: pointer; overflow: hidden;
     transition: border-color 0.14s, box-shadow 0.14s, opacity 0.16s;
   }
-  .node-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 3px; background: var(--cat-color, #94A3B8); }
   .node-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
   .node-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16); }
   .node-card.lineage { border-color: #93C5FD; background: #FAFCFF; }
@@ -225,7 +224,7 @@
   .node-card.expanded { z-index: 6; box-shadow: var(--shadow-md); justify-content: flex-start; padding-top: 8px; padding-bottom: 9px; }
 
   .l1-preview {
-    margin-top: 4px; font-size: 11px; line-height: 1.38; color: var(--text-secondary);
+    margin-top: 4px; padding-left: 15px; font-size: 11px; line-height: 1.38; color: var(--text-secondary);
     display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
   }
   .node-card.expanded .l1-preview { display: none; }
@@ -235,9 +234,11 @@
     background: rgba(220, 38, 38, var(--heat-alpha, 0.10)); pointer-events: none;
   }
 
-  .node-head { display: flex; align-items: center; gap: 5px; min-width: 0; width: 100%; }
-  .node-chevron { width: 14px; height: 14px; flex: 0 0 14px; display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 8.5px; transition: transform 0.14s; }
-  .node-card.expanded .node-chevron { transform: rotate(90deg); color: var(--accent); }
+  .node-head { display: flex; align-items: center; gap: 7px; min-width: 0; width: 100%; }
+  .cat-dot {
+    width: 8px; height: 8px; flex: 0 0 8px; border-radius: 50%;
+    background: var(--cat-color, #94A3B8);
+  }
   .l1-idx { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 0 4px; border-radius: 3px; flex-shrink: 0; }
   .node-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .node-card.expanded .node-title { white-space: normal; }
@@ -274,8 +275,9 @@
   .filter-chip.active { background: var(--text-primary); color: #fff; border-color: var(--text-primary); }
 
   .raw-turn-sep {
-    padding: 3px 10px; background: #F8FAFC; border-bottom: 1px solid var(--border);
-    font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; color: var(--text-muted); text-transform: uppercase;
+    padding: 4px 10px; background: #EFF6FF; border-top: 2px solid #93C5FD; border-bottom: 1px solid #DBEAFE;
+    font-family: var(--font-mono); font-size: 10px; font-weight: 700; color: #1D4ED8; text-transform: uppercase;
+    letter-spacing: 0.04em;
   }
   .raw-row {
     display: flex; align-items: flex-start; gap: 7px; padding: 6px 10px; border-bottom: 1px solid #F1F5F9;
@@ -309,12 +311,14 @@
   .raw-atomic-verb { color: var(--accent); font-weight: 600; margin-right: 4px; }
   .raw-dur { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); width: 48px; text-align: right; flex-shrink: 0; padding-top: 1px; }
 
-  /* Sticky Inspector Column */
-  .inspector-panel {
-    position: sticky; top: 36px; background: var(--bg-surface); border: 1px solid var(--border);
-    border-radius: 8px; box-shadow: var(--shadow-xs); max-height: calc(100vh - 140px);
-    display: flex; flex-direction: column; overflow: hidden;
+  /* Floating Right Span Inspector Drawer (1/3 page width) */
+  .inspector-drawer {
+    position: fixed; top: 86px; right: 14px; bottom: 14px; width: 33vw; min-width: 320px; max-width: 640px;
+    background: var(--bg-surface); border: 1px solid var(--border-strong);
+    border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
+    display: flex; flex-direction: column; overflow: hidden; z-index: 40;
   }
+  .inspector-drawer.hidden { display: none; }
   .inspector-head { padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #FAFBFC; }
   .inspector-body { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
   .insp-card { background: var(--bg-canvas); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
@@ -372,6 +376,7 @@
       <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
+    <button class="action-btn" id="btnToggleInspector" title="显示/隐藏右侧 Span 详情浮窗">Span 详情</button>
     <button class="action-btn" id="btnExpandAll">展开详情</button>
   </header>
 
@@ -419,7 +424,7 @@
           <div class="col-resizer" data-resize="l3"></div>
         </section>
 
-        <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:50vw;">
+        <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:33vw;">
           <div class="col-header" data-toggle-col="raw" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">原始 Trace</span></div><span class="col-count" id="count_raw">0</span></div>
           <div class="col-body" id="body_raw">
             <div class="raw-panel">
@@ -438,21 +443,22 @@
           </div>
           <div class="col-resizer" data-resize="raw"></div>
         </section>
-
-        <section class="canvas-col is-inspector" id="col_inspector" data-col="inspector" style="width:50vw;">
-          <div class="col-header" data-toggle-col="inspector" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">Span 详情</span></div><button class="action-btn" id="btnRawJsonToggle" style="padding:1px 6px;font-size:10px;">Raw JSON</button></div>
-          <div class="col-body">
-            <div class="inspector-panel">
-              <div class="inspector-head"><strong id="inspTitle" style="font-size:12px;">选择一个 Span</strong></div>
-              <div class="inspector-body" id="inspBody">
-                <div style="color:var(--text-muted);padding:16px;text-align:center;">点击任意原始 Span 查看详情</div>
-              </div>
-            </div>
-          </div>
-          <div class="col-resizer" data-resize="inspector"></div>
-        </section>
       </div>
     </main>
+
+    <!-- Floating Right Span Inspector Drawer (1/3 Page Width) -->
+    <aside class="inspector-drawer hidden" id="inspectorDrawer">
+      <div class="inspector-head">
+        <strong id="inspTitle" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">选择一个 Span</strong>
+        <div style="display:flex;gap:5px;flex-shrink:0;">
+          <button class="action-btn" id="btnRawJsonToggle" style="padding:2px 6px;font-size:10px;">Raw JSON</button>
+          <button class="action-btn" id="btnCloseInspector" style="padding:2px 7px;font-size:11px;" title="关闭详情浮窗">✕</button>
+        </div>
+      </div>
+      <div class="inspector-body" id="inspBody">
+        <div style="color:var(--text-muted);padding:16px;text-align:center;">点击任意原始 Span 查看详情</div>
+      </div>
+    </aside>
   </div>
 </div>
 
@@ -677,10 +683,10 @@
   }
 
   function applyColumnVisibility() {
-    const order = ["l1", "l2", "l3", "raw", "inspector"];
+    const order = ["l1", "l2", "l3", "raw"];
     order.forEach((k) => {
       const el = $(`col_${k}`);
-      el.classList.toggle("collapsed-col", !state.cols[k]);
+      if (el) el.classList.toggle("collapsed-col", !state.cols[k]);
     });
   }
 
@@ -714,7 +720,7 @@
            data-node-id="${escHtml(n.node_id)}" style="--cat-color:${catColor};--heat-alpha:${alpha};">
         <div class="dur-heat-bar"></div>
         <div class="node-head">
-          <span class="node-chevron" data-toggle-id="${escHtml(n.node_id)}">▶</span>
+          <span class="cat-dot"></span>
           ${l1Idx}
           <span class="node-title" title="${escHtml(n.title)}">${escHtml(n.title)}</span>
           <div class="node-right-meta">${actorBadge}${splitBadge}${errBadge}<span class="node-dur-text">${fmtDur(n.duration_ms)}</span></div>
@@ -970,9 +976,14 @@
       const turnHdr = s.turn_index !== lastTurn ? `<div class="raw-turn-sep">Turn ${s.turn_index}</div>` : "";
       lastTurn = s.turn_index;
       const ops = s.atomic_ops || [];
-      const bodyHtml = ops.length > 1
-        ? `<div class="raw-atomic-lines">${ops.slice(0, 6).map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}${ops.length > 6 ? `<div class="raw-atomic-line" style="color:var(--text-muted);">… +${ops.length - 6} ops</div>` : ""}</div>`
-        : `<div class="raw-summary" title="${escHtml(s.summary || s.name)}">${escHtml(s.summary || s.name)}</div>`;
+      let bodyHtml = "";
+      if (ops.length > 3) {
+        bodyHtml = `<div class="raw-atomic-lines">${ops.slice(0, 2).map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}<div class="raw-atomic-line" style="color:var(--text-muted);">… +${ops.length - 2} ops</div></div>`;
+      } else if (ops.length > 1) {
+        bodyHtml = `<div class="raw-atomic-lines">${ops.map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}</div>`;
+      } else {
+        bodyHtml = `<div class="raw-summary" title="${escHtml(s.summary || s.name)}">${escHtml(s.summary || s.name)}</div>`;
+      }
       return `
         ${turnHdr}
         <div class="raw-row ${isAct ? "active" : ""} ${isLinked && !isAct ? "linked" : ""}" data-span-id="${escHtml(s.span_id)}">
@@ -989,6 +1000,7 @@
     $("rawList").querySelectorAll(".raw-row").forEach(row => {
       row.addEventListener("click", () => {
         state.selectedSpanId = row.dataset.spanId;
+        $("inspectorDrawer").classList.remove("hidden");
         renderRawList();
         renderInspector();
       });
@@ -1042,7 +1054,7 @@
   function focusRawSpan(spanId) {
     state.selectedSpanId = spanId;
     if (!state.cols.raw) { state.cols.raw = true; applyColumnVisibility(); }
-    if (!state.cols.inspector) { state.cols.inspector = true; applyColumnVisibility(); }
+    $("inspectorDrawer").classList.remove("hidden");
     renderRawList();
     renderInspector();
     const row = $("rawList").querySelector(`[data-span-id="${CSS.escape(spanId)}"]`);
@@ -1108,6 +1120,11 @@
     });
   });
 
+  $("btnToggleInspector").addEventListener("click", () => {
+    $("inspectorDrawer").classList.toggle("hidden");
+    if (!$("inspectorDrawer").classList.contains("hidden")) renderInspector();
+  });
+  $("btnCloseInspector").addEventListener("click", () => $("inspectorDrawer").classList.add("hidden"));
   $("btnSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
   $("btnExpandAll").addEventListener("click", () => {
     if (!state.currentDoc) return;
