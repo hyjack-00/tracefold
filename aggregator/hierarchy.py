@@ -286,11 +286,11 @@ def build_baseline_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
     for lvl in range(depth - 1, 0, -1):
         children = all_levels[lvl + 1]
         max_nodes = LEVEL_MAX_COUNTS[lvl]
-        # Calibrated ratio: ~2-3 L3 per L2, ~2-3 L2 per L1 (so ~80 spans -> 1-2 L1, ~250 spans -> 3-5 L1)
+        # Calibrated ratio: ~80-100 spans per L1 (so ~200 spans -> 2-3 L1, ~270 spans -> 3-4 L1)
         if lvl == 1:
-            desired_max = max(1, min(8, math.ceil(len(spans) / 60)))
+            desired_max = max(1, min(8, math.ceil(len(spans) / 85)))
         else:
-            desired_max = max(2, min(max_nodes, math.ceil(len(children) / 2.5)))
+            desired_max = max(2, min(max_nodes, math.ceil(len(children) / 3.0)))
         groups = _chunk_items(children, desired_max, max_per_group=MAX_CHILDREN_PER_PARENT)
         cur_nodes: List[Dict[str, Any]] = []
         for idx, grp in enumerate(groups):
