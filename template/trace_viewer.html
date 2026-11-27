@@ -61,6 +61,13 @@
   .badge-fault { background: #FEF2F2; color: #B91C1C; border-color: #FECACA; }
   .badge-perf { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .badge-general { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
+  .badge-model { background: #ECFEFF; color: #0E7490; border-color: #A5F3FC; }
+  .badge-spans { background: #F8FAFC; color: #475569; border-color: #E2E8F0; font-family: var(--font-mono); }
+  .intent-tag {
+    font-family: var(--font-mono); font-size: 9.5px; line-height: 1; padding: 2px 6px;
+    border: 1px solid; border-radius: 999px; white-space: nowrap; flex: 0 0 auto;
+    letter-spacing: 0.02em; text-transform: lowercase;
+  }
   .badge-user { background: var(--user-soft); color: var(--user-accent); border-color: #C7D2FE; font-size: 9.5px; padding: 0 5px; }
   .badge-mixed { background: #EEF2FF; color: #4338CA; border-color: #C7D2FE; font-size: 9.5px; padding: 0 5px; }
   .badge-error { background: var(--error-soft); color: var(--error-accent); border-color: #FECACA; font-size: 9.5px; padding: 0 5px; }
@@ -192,23 +199,30 @@
     padding: 5px 8px 7px 4px; margin-bottom: 8px;
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
     border-bottom: 1px solid var(--border);
-    border-right: 1.5px solid #CBD5E1;
     cursor: pointer; user-select: none;
   }
+  /* Extend the header rule across the inter-column gap so it reads as one line. */
+  .canvas-col:not(.is-inspector):not(.collapsed-col) > .col-header::after {
+    content: ""; position: absolute; left: 100%; bottom: 0; height: 1px;
+    width: 26px; background: var(--border); pointer-events: none;
+  }
+  .canvas-col.is-raw:not(.collapsed-col) > .col-header::after { width: 14px; }
   .col-header:hover .col-title { color: var(--accent); }
   .col-head-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
   .col-tri { font-size: 9px; color: var(--text-muted); transition: transform 0.14s; flex-shrink: 0; }
   .col-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; white-space: nowrap; }
   .col-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 0 6px; border-radius: 99px; }
 
-  /* Resizer sits pixel-exact on the right edge matching col-header border-right */
+  /* Resizer line sits at the midpoint of the 26px gap (raw uses a 14px gap). */
   .col-resizer {
-    position: absolute; top: 0; right: -5px; width: 10px; bottom: 0;
+    position: absolute; top: 0; right: -18px; width: 10px; bottom: 0;
     cursor: col-resize; z-index: 20;
   }
+  .canvas-col.is-raw .col-resizer { right: -12px; }
+  .canvas-col.is-inspector .col-resizer { right: -5px; }
   .col-resizer::after {
     content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px;
-    background: transparent; transition: background 0.12s;
+    background: #E2E8F0; transition: background 0.12s, width 0.12s;
   }
   .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
 
@@ -248,7 +262,7 @@
 
   .l1-preview {
     margin-top: 3px; font-size: 11px; line-height: 1.38; color: var(--text-secondary);
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    white-space: normal; word-break: break-word; overflow: visible;
   }
   .node-card.expanded .l1-preview { display: none; }
 
@@ -372,6 +386,20 @@
     border-radius: 6px; padding: 10px 12px; white-space: pre-wrap; color: #7F1D1D;
   }
 
+  /* Offline snapshot update notice */
+  .snapshot-banner {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 10px; z-index: 999;
+    background: #0F172A; color: #F8FAFC; border-radius: 999px;
+    padding: 8px 10px 8px 16px; font-size: 12px;
+    box-shadow: 0 10px 28px rgba(15, 23, 42, 0.32);
+  }
+  .snapshot-banner button {
+    border: none; border-radius: 999px; padding: 4px 12px; cursor: pointer;
+    background: #F8FAFC; color: #0F172A; font-size: 11.5px; font-weight: 650;
+  }
+  .snapshot-banner button:hover { background: #E2E8F0; }
+
   .hidden { display: none !important; }
 </style>
 </head>
@@ -383,7 +411,7 @@
       <div class="trace-title-row">
         <h1 class="trace-title" id="hdrTitle">Agent Trace Viz</h1>
         <span class="badge badge-harness" id="hdrHarness">-</span>
-        <span class="badge badge-general" id="hdrScenario">分析</span>
+        <span class="badge badge-model" id="hdrModel">模型未知</span>
       </div>
       <div class="trace-subtitle" id="hdrSubtitle"></div>
     </div>
@@ -400,7 +428,7 @@
       <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
-    <button class="action-btn" id="btnExpandAll">展开详情</button>
+    <button class="action-btn" id="btnExpandAll">全部展开</button>
   </header>
 
   <div class="timeline-strip">
@@ -429,7 +457,7 @@
       <div class="canvas-stage" id="canvasStage">
         <svg class="svg-edges" id="svgEdges"></svg>
 
-        <section class="canvas-col" id="col_l1" data-col="l1" style="width:320px;">
+        <section class="canvas-col" id="col_l1" data-col="l1" style="width:288px;">
           <div class="col-header" data-toggle-col="l1" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l1">阶段 (L1)</span></div><span class="col-count" id="count_l1">0</span></div>
           <div class="col-body" id="body_l1"></div>
           <div class="col-resizer" data-resize="l1"></div>
@@ -441,7 +469,7 @@
           <div class="col-resizer" data-resize="l2"></div>
         </section>
 
-        <section class="canvas-col" id="col_l3" data-col="l3" style="width:260px;">
+        <section class="canvas-col" id="col_l3" data-col="l3" style="width:305px;">
           <div class="col-header" data-toggle-col="l3" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l3">意图 (L3)</span></div><span class="col-count" id="count_l3">0</span></div>
           <div class="col-body" id="body_l3"></div>
           <div class="col-resizer" data-resize="l3"></div>
@@ -491,7 +519,13 @@
   </div>
 </div>
 
+<div class="snapshot-banner hidden" id="snapshotBanner">
+  <span>检测到新的 Trace，离线快照已更新</span>
+  <button id="btnSnapshotReload">重新载入</button>
+</div>
+
 <script id="trace-data" type="application/json">__TRACE_DATA_JSON__</script>
+__TRACE_PAYLOADS__
 
 <script>
 (function() {
@@ -501,34 +535,33 @@
     profile: "#7C3AED", optimize: "#7C3AED", verify: "#059669", debug: "#D97706",
     user_input: "#6366F1", wait: "#9333EA", synthesize: "#0D9488",
   };
-  // Flexible Agent-defined trace tag resolver (no rigid hardcoded enum)
-  function resolveTraceTag(meta) {
-    if (meta?.tag && typeof meta.tag === "object" && meta.tag.label) {
-      return { label: meta.tag.label, color: meta.tag.color || "#2563EB" };
-    }
-    if (meta?.tag_label) {
-      return { label: meta.tag_label, color: meta.tag_color || "#2563EB" };
-    }
-    const sc = meta?.scenario || "";
-    if (sc === "fault_reproduction") return { label: "故障复现", color: "#B91C1C" };
-    if (sc === "performance_optimization") return { label: "性能分析", color: "#6D28D9" };
-    return { label: sc && sc !== "general" ? sc : "Trace", color: "#1D4ED8" };
-  }
-  function tagStyle(color) {
-    return `color:${color};border-color:${color}33;background:${color}12;`;
+  function intentTagStyle(category) {
+    const color = CAT_COLORS[category] || "#64748B";
+    return `color:${color};border-color:${color}55;background:${color}12;`;
   }
   const HARNESS_MAP = { codex: "Codex", claude_code: "Claude Code", hy: "HY", generic: "Generic" };
 
   let embedded = { traces: [] };
   try { embedded = JSON.parse(document.getElementById("trace-data").textContent); } catch (e) {}
   const isServiceMode = embedded.mode === "service";
+  // Offline snapshot bundles embed the full inventory + traces, so nothing needs the network.
+  const embeddedInventory = (embedded.inventory && typeof embedded.inventory === "object") ? embedded.inventory : null;
+  const embeddedTraceIndex = embedded.trace_index || null;
+  const embeddedErrors = embedded.errors || {};
+  // Split-payload snapshots keep every trace in its own inert script block and
+  // only parse the selected one on demand.
+  const embeddedPayloads = new Map();
+  document.querySelectorAll("script.trace-payload[data-tid]").forEach(el => {
+    embeddedPayloads.set(el.dataset.tid, el);
+  });
+  const embeddedDocCache = new Map();
 
   const state = {
     inventory: { root_traces: [], folders: [], examples: [] },
     activeId: null,
     currentDoc: null,
     loadError: null,
-    openFolders: new Set(["examples"]),
+    openFolders: new Set(),
     cols: { l1: true, l2: true, l3: true, raw: true, inspector: true },
     selectedNodeId: null,
     expandedNodes: new Set(),
@@ -537,6 +570,7 @@
     depths: { u: 2, a: 2, t: 3 },
     rawSearch: "",
     selectedSpanId: null,
+    renderNodes: null,
     showRawJson: false,
   };
 
@@ -588,17 +622,16 @@
   }
 
   function renderTraceItemHtml(item) {
-    const tag = resolveTraceTag(item);
     const isAct = state.activeId === item.id;
     return `
       <div class="trace-item ${isAct ? "active" : ""}" data-tid="${escHtml(item.id)}">
         <div class="trace-item-title">${escHtml(item.title || item.name)}</div>
         <div style="display:flex;gap:4px;margin-bottom:3px;flex-wrap:wrap;">
-          <span class="badge badge-harness" style="font-size:9px;padding:0 5px;">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Trace")}</span>
-          <span class="badge" style="font-size:9px;padding:0 5px;${tagStyle(tag.color)}">${escHtml(tag.label)}</span>
-          ${item.status === "error" ? `<span class="badge badge-error">异常</span>` : ""}
+          <span class="badge badge-harness" style="font-size:9px;padding:0 5px;" title="Agent">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Agent")}</span>
+          <span class="badge badge-model" style="font-size:9px;padding:0 5px;" title="Model">${escHtml(item.model || "模型未知")}</span>
+          <span class="badge badge-spans" style="font-size:9px;padding:0 5px;" title="Spans">SP:${item.span_count ?? "-"}</span>
         </div>
-        ${item.span_count ? `<div class="trace-item-meta"><span>${item.span_count} spans</span><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
+        ${item.duration_ms ? `<div class="trace-item-meta" style="justify-content:flex-end;"><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
       </div>
     `;
   }
@@ -646,18 +679,46 @@
     });
   }
 
+  // Default view: every folder in the left trace list starts expanded.
+  function openAllFolders() {
+    state.openFolders.clear();
+    for (const folder of state.inventory.folders || []) state.openFolders.add(folder.name);
+    if ((state.inventory.examples || []).length) state.openFolders.add("examples");
+  }
+
   async function selectTraceById(tid) {
     state.activeId = tid;
     state.selectedNodeId = null;
     state.expandedNodes.clear();
     state.allExpanded = false;
     state.selectedSpanId = null;
+    state.renderNodes = null;
     state.loadError = null;
     renderSidebar();
 
     if (!isServiceMode) {
-      const idx = Number(tid.split(":")[1] || 0);
-      state.currentDoc = embedded.traces[idx] || null;
+      if (embeddedPayloads.has(tid)) {
+        try {
+          let doc = embeddedDocCache.get(tid);
+          if (!doc) {
+            doc = JSON.parse(embeddedPayloads.get(tid).textContent);
+            embeddedDocCache.set(tid, doc);
+          }
+          state.currentDoc = doc;
+        } catch (err) {
+          state.currentDoc = null;
+          state.loadError = `payload 解析失败: ${err}`;
+        }
+      } else {
+        let idx = null;
+        if (embeddedTraceIndex && Object.prototype.hasOwnProperty.call(embeddedTraceIndex, tid)) {
+          idx = embeddedTraceIndex[tid];
+        } else {
+          idx = Number(tid.split(":")[1] || 0);
+        }
+        state.currentDoc = (embedded.traces || [])[idx] || null;
+      }
+      if (embeddedErrors[tid]) state.loadError = embeddedErrors[tid];
       renderWorkspace();
       return;
     }
@@ -687,15 +748,13 @@
       return;
     }
     const m = doc.meta || {};
-    const tag = resolveTraceTag(m);
     const l1 = (doc.hierarchy?.nodes || []).filter(n => n.level === 1);
     const activeDur = l1.reduce((a, b) => a + (b.duration_ms || 0), 0) || m.duration_ms || 0;
 
     $("hdrTitle").textContent = m.title || m.trace_id;
     $("hdrSubtitle").textContent = m.subtitle || m.cwd || "";
-    $("hdrHarness").textContent = HARNESS_MAP[m.harness] || m.harness || "Trace";
-    const scEl = $("hdrScenario");
-    scEl.textContent = tag.label; scEl.className = "badge"; scEl.setAttribute("style", tagStyle(tag.color));
+    $("hdrHarness").textContent = HARNESS_MAP[m.harness] || m.harness || "Agent";
+    $("hdrModel").textContent = m.model || "模型未知";
     $("statModel").textContent = m.model || "-";
     $("statDuration").textContent = fmtDur(activeDur);
     $("statCounts").textContent = `${(doc.spans || []).length}`;
@@ -704,7 +763,7 @@
     $("costDivider").classList.toggle("hidden", !hasCost);
     $("costStat").classList.toggle("hidden", !hasCost);
     if (hasCost) $("statCost").textContent = `$${Number(m.usage.cost_usd).toFixed(4)}`;
-    $("btnExpandAll").textContent = state.allExpanded ? "收起详情" : "展开详情";
+    $("btnExpandAll").textContent = state.allExpanded ? "全部收起" : "全部展开";
 
     const track = $("timelineTrack");
     if (!l1.length) { track.innerHTML = ""; return; }
@@ -731,17 +790,17 @@
     });
   }
 
-  function renderNodeCardHtml(n, lvlNodes, lineageSet, spanMap) {
+  function renderNodeCardHtml(n, lvlNodes, lineageSet, spanMap, displayIdx = null) {
     const alpha = calcHeatAlpha(n.duration_ms, lvlNodes);
     const catColor = n.actor === "user" ? "#6366F1" : (n.status === "error" ? "#DC2626" : (CAT_COLORS[n.category] || "#64748B"));
     const isExp = state.expandedNodes.has(n.node_id);
     const isSel = state.selectedNodeId === n.node_id;
     const isLin = lineageSet ? lineageSet.has(n.node_id) : false;
     const isDim = lineageSet ? !isLin : false;
-    const actorBadge = n.actor === "user" ? `<span class="badge badge-user">用户</span>` : (n.actor === "mixed" ? `<span class="badge badge-mixed">含用户</span>` : "");
-    const errBadge = n.status === "error" ? `<span class="badge badge-error">报错</span>` : "";
-    const splitBadge = (n.level >= 3 && (n.span_refs || []).some(r => r.includes("#op"))) ? `<span class="badge badge-split">1→N</span>` : "";
-    const l1Idx = n.level === 1 ? `<span class="l1-idx">#${(n.order ?? 0) + 1}</span>` : "";
+    const intentTag = (n.level === 3 && n.category)
+      ? `<span class="intent-tag" style="${intentTagStyle(n.category)}" title="意图类型">${escHtml(n.category)}</span>`
+      : "";
+    const l1Idx = n.level === 1 ? `<span class="l1-idx">#${(displayIdx ?? (n.order ?? 0)) + 1}</span>` : "";
     const bulletsHtml = (n.bullets && n.bullets.length) ? `<ul class="detail-bullets">${n.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>` : "";
     const outcomeHtml = n.outcome ? `<div class="detail-outcome ${n.status === "error" ? "error" : ""}"><div class="detail-outcome-lbl">结果与结论</div>${escHtml(n.outcome)}</div>` : "";
     const metrics = Object.entries(n.metrics || {});
@@ -763,7 +822,7 @@
         <div class="node-head">
           ${l1Idx}
           <span class="node-title">${escHtml(n.title)}</span>
-          <div class="node-right-meta">${errBadge}<span class="node-dur-text">${fmtDur(n.duration_ms)}</span></div>
+          <div class="node-right-meta"><span class="node-dur-text">${fmtDur(n.duration_ms)}</span>${intentTag}</div>
         </div>
         ${l1Preview}
         <div class="node-detail">
@@ -774,6 +833,36 @@
     `;
   }
 
+  function chronoSortNodes(nodes, spans) {
+    // Semantic overlays group by meaning, so node order is not necessarily
+    // chronological. The canvas anchors cards to raw spans, so lay them out by
+    // their first referenced span to avoid forcing later cards to jump downward
+    // (which leaves large vertical holes).
+    const seq = new Map(spans.map((s, i) => [s.span_id, (s.seq ?? i)]));
+    const byId = new Map(nodes.map(n => [n.node_id, n]));
+    const memo = new Map();
+    function anchorSeq(node) {
+      if (memo.has(node.node_id)) return memo.get(node.node_id);
+      let best = Infinity;
+      for (const ref of (node.span_refs || [])) {
+        const sid = String(ref).split("#")[0];
+        const s = seq.get(sid);
+        if (s !== undefined) best = Math.min(best, s);
+      }
+      for (const cid of (node.children_ids || [])) {
+        const child = byId.get(cid);
+        if (child) best = Math.min(best, anchorSeq(child));
+      }
+      if (!isFinite(best)) best = 1e9 + (node.order || 0);
+      memo.set(node.node_id, best);
+      return best;
+    }
+    return nodes
+      .map(n => [n, anchorSeq(n)])
+      .sort((a, b) => (a[0].level - b[0].level) || (a[1] - b[1]) || ((a[0].order ?? 0) - (b[0].order ?? 0)))
+      .map(x => x[0]);
+  }
+
   function renderSemanticAndRaw(preserveScroll = true) {
     const doc = state.currentDoc;
     if (!doc) return;
@@ -782,16 +871,18 @@
     const savedLeft = scroller.scrollLeft;
 
     const nodes = doc.hierarchy?.nodes || [];
+    const layoutNodes = chronoSortNodes(nodes, doc.spans || []);
+    state.renderNodes = layoutNodes;
     const labels = doc.hierarchy?.level_labels || ["阶段 (L1)", "任务 (L2)", "意图 (L3)"];
     const lineageSet = getLineageSet(nodes, state.selectedNodeId);
     const spanMap = new Map((doc.spans || []).map(s => [s.span_id, s]));
 
     for (let lvl = 1; lvl <= 3; lvl++) {
       const key = `l${lvl}`;
-      const lvlNodes = nodes.filter(n => n.level === lvl);
+      const lvlNodes = layoutNodes.filter(n => n.level === lvl);
       $(`title_${key}`).textContent = labels[lvl - 1] || `L${lvl}`;
       $(`count_${key}`).textContent = lvlNodes.length;
-      $(`body_${key}`).innerHTML = lvlNodes.map(n => renderNodeCardHtml(n, lvlNodes, lineageSet, spanMap)).join("");
+      $(`body_${key}`).innerHTML = lvlNodes.map((n, idx) => renderNodeCardHtml(n, lvlNodes, lineageSet, spanMap, idx)).join("");
     }
 
     $("canvasStage").querySelectorAll(".node-card").forEach(card => {
@@ -822,9 +913,9 @@
     // Render Raw Trace FIRST so bottom-up / right-to-left alignment can measure visible raw rows!
     renderRawList();
     renderInspector();
-    layoutRightToLeft(nodes);
+    layoutRightToLeft(layoutNodes);
     requestAnimationFrame(() => {
-      drawEdges(nodes, lineageSet);
+      drawEdges(layoutNodes, lineageSet);
       if (preserveScroll) {
         scroller.scrollTop = savedTop;
         scroller.scrollLeft = savedLeft;
@@ -838,7 +929,9 @@
     const anchors = new Map();
     for (const n of lvlNodes) {
       const refs = (n.span_refs || []).map(r => r.split("#")[0]);
-      const direct = refs.find(sid => visibleSet.has(sid));
+      const direct = refs
+        .filter(sid => visibleSet.has(sid))
+        .sort((a, b) => (spanSeq.get(a) ?? 0) - (spanSeq.get(b) ?? 0))[0];
       if (direct) { anchors.set(n.node_id, direct); continue; }
       const firstIdx = refs.map(sid => spanSeq.get(sid)).filter(x => x !== undefined).sort((a, b) => a - b)[0];
       if (firstIdx !== undefined) {
@@ -866,6 +959,7 @@
   }
 
   function layoutRightToLeft(nodes) {
+    nodes = state.renderNodes || nodes;
     const GAP = 3;         // Tight sibling spacing
     const GROUP_GAP = 6;   // Subtle cousin group spacing
     const pos = new Map();
@@ -943,11 +1037,14 @@
           desc = desc.flatMap(d => (d.children_ids || []).map(id => byId.get(id)).filter(Boolean));
         }
         const cPos = desc.map(d => pos.get(d.node_id)).filter(Boolean);
+        cPos.sort((a, b) => a.top - b.top);
         let desired = cursor;
         if (cPos.length) {
           const minC = cPos[0].top;
-          const maxC = cPos[cPos.length - 1].top + cPos[cPos.length - 1].height;
-          desired = (minC + maxC) / 2 - h / 2;
+          // Align a parent to its first visible child instead of centering over
+          // the whole child range; long semantic groups otherwise leave large
+          // blank bands above their parent card.
+          desired = minC;
         }
         const top = Math.max(cursor, Math.round(desired));
         el.style.top = `${top}px`;
@@ -1054,7 +1151,7 @@
     const doc = state.currentDoc;
     if (!doc) return;
     const spans = doc.spans || [];
-    const nodes = doc.hierarchy?.nodes || [];
+    const nodes = state.renderNodes || doc.hierarchy?.nodes || [];
 
     // Build span_id -> owning L3 node_id for alternating gray region coloring
     const spanToL3 = new Map();
@@ -1354,9 +1451,8 @@
     if (isServiceMode) {
       const res = await fetch("/api/traces");
       state.inventory = await res.json();
-      renderSidebar();
-      const first = state.inventory.examples[0] || state.inventory.root_traces[0] || (state.inventory.folders[0]?.traces[0]);
-      if (first) await selectTraceById(first.id);
+    } else if (embeddedInventory) {
+      state.inventory = embeddedInventory;
     } else {
       state.inventory = {
         root_traces: [],
@@ -1372,12 +1468,39 @@
           status: "ok",
         })),
       };
-      renderSidebar();
-      if (state.inventory.examples.length) await selectTraceById("example:0");
     }
+    openAllFolders();
+    renderSidebar();
+    const first = state.inventory.examples[0]
+      || state.inventory.root_traces[0]
+      || (state.inventory.folders[0]?.traces[0]);
+    if (first) await selectTraceById(first.id);
+  }
+
+  // The page itself is fully offline-capable; if the service is reachable and has
+  // rebuilt a newer snapshot, offer a one-click reload instead of forcing it.
+  function watchForNewerSnapshot() {
+    if (isServiceMode || !embedded.generated_at || location.protocol === "file:") return;
+    let knownGeneratedAt = embedded.generated_at;
+    setInterval(async () => {
+      try {
+        const res = await fetch("/api/snapshot", { cache: "no-store" });
+        if (!res.ok) return;
+        const info = await res.json();
+        if (info && info.generated_at && info.generated_at !== knownGeneratedAt) {
+          knownGeneratedAt = info.generated_at;
+          $("snapshotBanner").classList.remove("hidden");
+        }
+      } catch (e) {
+        /* offline (or opened via file://): keep using the embedded traces */
+      }
+    }, 5000);
+    const reloadBtn = $("btnSnapshotReload");
+    if (reloadBtn) reloadBtn.addEventListener("click", () => location.reload());
   }
 
   init();
+  watchForNewerSnapshot();
 })();
 </script>
 </body>

@@ -48,7 +48,19 @@
         },
         "scenario": {
           "type": "string",
-          "enum": ["fault_reproduction", "performance_optimization", "general"]
+          "enum": [
+            "fault_reproduction",
+            "debugging",
+            "performance_optimization",
+            "feature_implementation",
+            "refactoring_migration",
+            "environment_setup",
+            "research_reproduction",
+            "code_review_audit",
+            "data_analysis",
+            "ui_iteration",
+            "general"
+          ]
         },
         "model": { "type": "string" },
         "cwd": { "type": "string" },

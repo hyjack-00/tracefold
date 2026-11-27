@@ -234,7 +234,7 @@ def build_baseline_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
     )
 
     if not units:
-        return {"depth": depth, "level_labels": level_labels, "nodes": []}
+        return {"depth": depth, "level_labels": level_labels, "nodes": [], "provenance": "baseline"}
 
     # Target ~10 spans per leaf intent (capped by 10x rule) so 80-100 spans -> ~8-10 L3, 250 spans -> ~20-25 L3
     leaf_groups = _merge_consecutive_intents(units, max_group_size=12)
@@ -344,6 +344,7 @@ def build_baseline_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
         "depth": depth,
         "level_labels": level_labels,
         "nodes": ordered_nodes,
+        "provenance": "baseline",
     }
 
 

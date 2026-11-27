@@ -1,16 +1,34 @@
 #!/usr/bin/env python3
-"""Agent Trace Viz local HTTP service (port 2333).
+"""Agent Trace Viz local HTTP service (port 23333).
 
-Scans `.trace/` for `TRACE_*` bundles (both at root and inside single-level
-category folders), serves the unified canvas viewer, and exposes:
-  - GET /api/traces            -> inventory (grouped folders + root traces + bundled examples)
-  - GET /api/trace?id=<rel>    -> load a specific trace bundle (or return structured parse error)
+Two viewer modes:
+
+- **snapshot** (default): builds a self-contained ``report.html`` that embeds
+  every trace currently present in ``.trace/`` (plus the bundled examples), so
+  the viewer keeps working offline after a single page load. A background
+  watcher rebuilds the snapshot as soon as the Agent writes a new/updated
+  trace; ``POST /api/refresh`` forces an immediate rebuild.
+- **live** (``--live``): legacy API-backed viewer that fetches each trace on
+  demand from ``/api/trace``.
+
+The JSON API stays available in both modes:
+  - GET  /api/traces             -> inventory (grouped folders + root traces + examples)
+  - GET  /api/trace?id=<rel>     -> load a specific trace bundle
+  - GET  /api/snapshot           -> snapshot metadata (generated_at, counts)
+  - POST /api/refresh            -> rebuild the embedded snapshot now
 """
 from __future__ import annotations
 
 import argparse
+import gzip
+import hashlib
+import html as html_lib
 import json
+import os
 import sys
+import threading
+import traceback
+from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Dict, List, Optional
@@ -26,18 +44,32 @@ from aggregator import apply_semantic_overlay, build_baseline_hierarchy
 STORE = ROOT / ".trace"
 EXAMPLES_BUNDLE = ROOT / "examples" / "bundle.json"
 VIEWER_TEMPLATE = ROOT / "template" / "trace_viewer.html"
+SNAPSHOT_HTML = ROOT / "report.html"
 
 
-def _inspect_trace_dir(trace_dir: Path, group: Optional[str] = None) -> Dict[str, Any]:
-    rel = str(trace_dir.relative_to(STORE))
+def _display_path(path: Path) -> str:
+    try:
+        return str(path.relative_to(ROOT))
+    except ValueError:
+        return str(path)
+
+
+def _inspect_trace_dir(
+    trace_dir: Path,
+    group: Optional[str] = None,
+    store_dir: Optional[Path] = None,
+) -> Dict[str, Any]:
+    store = store_dir or STORE
+    rel = str(trace_dir.relative_to(store))
     item: Dict[str, Any] = {
         "id": f"store:{rel}",
         "name": trace_dir.name,
         "title": trace_dir.name.removeprefix("TRACE_"),
         "group": group,
         "source": "store",
-        "path": str(trace_dir.relative_to(ROOT)),
+        "path": _display_path(trace_dir),
         "harness": "unknown",
+        "model": "",
         "scenario": "general",
         "status": "ok",
     }
@@ -48,38 +80,48 @@ def _inspect_trace_dir(trace_dir: Path, group: Optional[str] = None) -> Dict[str
             if isinstance(m, dict):
                 item["title"] = m.get("title") or m.get("name") or item["title"]
                 item["harness"] = m.get("harness") or item["harness"]
+                item["model"] = m.get("model") or item["model"]
                 item["scenario"] = m.get("scenario") or item["scenario"]
                 item["subtitle"] = m.get("subtitle") or m.get("description") or ""
+                if m.get("span_count"):
+                    item["span_count"] = m["span_count"]
+                if m.get("duration_ms"):
+                    item["duration_ms"] = m["duration_ms"]
         except Exception as exc:
             item["status"] = "error"
             item["error"] = f"manifest.json 解析失败: {exc}"
     return item
 
 
-def scan_inventory() -> Dict[str, Any]:
+def scan_inventory(
+    store_dir: Optional[Path] = None,
+    examples_bundle: Optional[Path] = None,
+) -> Dict[str, Any]:
     """Return single-level grouped folders, root traces, and bundled example traces."""
+    store = Path(store_dir or STORE)
+    examples_path = Path(examples_bundle or EXAMPLES_BUNDLE)
     root_traces: List[Dict[str, Any]] = []
     folders: List[Dict[str, Any]] = []
 
-    if STORE.exists():
-        for entry in sorted(STORE.iterdir(), key=lambda p: p.name.lower()):
+    if store.exists():
+        for entry in sorted(store.iterdir(), key=lambda p: p.name.lower()):
             if not entry.is_dir() or entry.name.startswith("."):
                 continue
             if entry.name.startswith("TRACE_"):
-                root_traces.append(_inspect_trace_dir(entry, group=None))
+                root_traces.append(_inspect_trace_dir(entry, group=None, store_dir=store))
             else:
                 # Single-level category folder: recursively collect TRACE_* inside it
                 children: List[Dict[str, Any]] = []
                 for sub in sorted(entry.rglob("TRACE_*")):
                     if sub.is_dir():
-                        children.append(_inspect_trace_dir(sub, group=entry.name))
+                        children.append(_inspect_trace_dir(sub, group=entry.name, store_dir=store))
                 if children:
                     folders.append({"name": entry.name, "traces": children})
 
     example_traces: List[Dict[str, Any]] = []
-    if EXAMPLES_BUNDLE.exists():
+    if examples_path.exists():
         try:
-            bundle = json.loads(EXAMPLES_BUNDLE.read_text(encoding="utf-8"))
+            bundle = json.loads(examples_path.read_text(encoding="utf-8"))
             for idx, doc in enumerate(bundle.get("traces") or []):
                 m = doc.get("meta") or {}
                 example_traces.append({
@@ -90,6 +132,7 @@ def scan_inventory() -> Dict[str, Any]:
                     "group": "examples",
                     "source": "example",
                     "harness": m.get("harness") or "generic",
+                    "model": m.get("model") or "",
                     "scenario": m.get("scenario") or "general",
                     "span_count": len(doc.get("spans") or []),
                     "duration_ms": m.get("duration_ms") or 0,
@@ -105,11 +148,18 @@ def scan_inventory() -> Dict[str, Any]:
     }
 
 
-def load_trace_by_id(trace_id: str) -> Dict[str, Any]:
+def load_trace_by_id(
+    trace_id: str,
+    store_dir: Optional[Path] = None,
+    examples_bundle: Optional[Path] = None,
+) -> Dict[str, Any]:
     """Load a single AgentTraceDocument by ID, or raise a descriptive ValueError."""
+    store = Path(store_dir or STORE)
+    examples_path = Path(examples_bundle or EXAMPLES_BUNDLE)
+
     if trace_id.startswith("example:"):
         idx = int(trace_id.split(":", 1)[1])
-        bundle = json.loads(EXAMPLES_BUNDLE.read_text(encoding="utf-8"))
+        bundle = json.loads(examples_path.read_text(encoding="utf-8"))
         traces = bundle.get("traces") or []
         if 0 <= idx < len(traces):
             return traces[idx]
@@ -119,8 +169,8 @@ def load_trace_by_id(trace_id: str) -> Dict[str, Any]:
         raise ValueError(f"未知的 Trace ID 格式: {trace_id}")
 
     rel = trace_id.split(":", 1)[1]
-    target = (STORE / rel).resolve()
-    if not str(target).startswith(str(STORE.resolve())) or not target.is_dir():
+    target = (store / rel).resolve()
+    if not str(target).startswith(str(store.resolve())) or not target.is_dir():
         raise ValueError(f"Trace 目录不存在或路径非法: {rel}")
 
     # 1. Prefer pre-aggregated unified JSON in aggregated/
@@ -164,17 +214,289 @@ def load_trace_by_id(trace_id: str) -> Dict[str, Any]:
     )
 
 
+def _iter_inventory_items(inventory: Dict[str, Any]) -> List[Dict[str, Any]]:
+    items: List[Dict[str, Any]] = []
+    items.extend(inventory.get("root_traces") or [])
+    for folder in inventory.get("folders") or []:
+        items.extend(folder.get("traces") or [])
+    items.extend(inventory.get("examples") or [])
+    return items
+
+
+def build_snapshot_bundle(
+    store_dir: Optional[Path] = None,
+    examples_bundle: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Embed every discoverable trace + inventory into one self-contained bundle."""
+    store = Path(store_dir or STORE)
+    examples_path = Path(examples_bundle or EXAMPLES_BUNDLE)
+    inventory = scan_inventory(store_dir=store, examples_bundle=examples_path)
+
+    traces: List[Dict[str, Any]] = []
+    trace_index: Dict[str, int] = {}
+    errors: Dict[str, str] = {}
+    for item in _iter_inventory_items(inventory):
+        tid = item["id"]
+        try:
+            doc = load_trace_by_id(tid, store_dir=store, examples_bundle=examples_path)
+            if not (doc.get("hierarchy") or {}).get("nodes"):
+                doc["hierarchy"] = build_baseline_hierarchy(doc)
+        except Exception as exc:
+            errors[tid] = str(exc)
+            doc = {
+                "meta": {
+                    "trace_id": item.get("name") or tid,
+                    "title": item.get("title") or item.get("name") or tid,
+                    "subtitle": item.get("subtitle") or "",
+                    "harness": item.get("harness") or "unknown",
+                    "model": item.get("model") or "",
+                    "scenario": item.get("scenario") or "general",
+                },
+                "spans": [],
+                "hierarchy": {"depth": 0, "nodes": []},
+            }
+        if item.get("harness") and item["harness"] != "unknown":
+            doc.setdefault("meta", {})["harness"] = item["harness"]
+        if (doc.get("meta") or {}).get("title"):
+            item["title"] = doc["meta"]["title"]
+        if (doc.get("meta") or {}).get("subtitle"):
+            item["subtitle"] = doc["meta"]["subtitle"]
+        item["span_count"] = len(doc.get("spans") or [])
+        if item.get("model"):
+            doc.setdefault("meta", {})["model"] = item["model"]
+        elif (doc.get("meta") or {}).get("model"):
+            item["model"] = doc["meta"]["model"]
+        trace_index[tid] = len(traces)
+        traces.append(doc)
+
+    return {
+        "schema_version": "1.0.0",
+        "mode": "embedded",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "inventory": inventory,
+        "traces": traces,
+        "trace_index": trace_index,
+        "errors": errors,
+    }
+
+
+def render_snapshot_html(bundle: Dict[str, Any], template_path: Optional[Path] = None) -> str:
+    template = Path(template_path or VIEWER_TEMPLATE)
+    tpl = template.read_text(encoding="utf-8")
+
+    # Split each trace into its own inert JSON <script> block. The main bundle
+    # stays small (inventory + index), so first paint does not parse every trace.
+    traces = bundle.get("traces") or []
+    main = {k: v for k, v in bundle.items() if k != "traces"}
+    main["payload_mode"] = "split"
+    blocks: List[str] = []
+    for tid, idx in (bundle.get("trace_index") or {}).items():
+        if not isinstance(idx, int) or not (0 <= idx < len(traces)):
+            continue
+        doc_json = json.dumps(traces[idx], ensure_ascii=False).replace("</", "<\\/")
+        attr = html_lib.escape(str(tid), quote=True)
+        blocks.append(
+            f'<script class="trace-payload" type="application/json" data-tid="{attr}">{doc_json}</script>'
+        )
+
+    payload = json.dumps(main, ensure_ascii=False).replace("</", "<\\/")
+    return (
+        tpl.replace("__TRACE_DATA_JSON__", payload)
+        .replace("__TRACE_PAYLOADS__", "\n".join(blocks))
+    )
+
+
+def write_snapshot_html(html: str, output_html: Path) -> None:
+    output_html.parent.mkdir(parents=True, exist_ok=True)
+    tmp = output_html.with_name(output_html.name + ".tmp")
+    tmp.write_text(html, encoding="utf-8")
+    os.replace(tmp, output_html)
+
+
+def store_fingerprint(
+    store_dir: Optional[Path] = None,
+    examples_bundle: Optional[Path] = None,
+    exclude: Optional[Path] = None,
+) -> str:
+    """Cheap content fingerprint used to detect new/changed traces."""
+    store = Path(store_dir or STORE).resolve()
+    examples_path = Path(examples_bundle or EXAMPLES_BUNDLE).resolve()
+    exclude_path = Path(exclude).resolve() if exclude else None
+    digest = hashlib.sha1()
+    for base in (store, examples_path):
+        if not base.exists():
+            digest.update(b"missing\n")
+            continue
+        if base.is_file():
+            if exclude_path and base == exclude_path:
+                continue
+            st = base.stat()
+            digest.update(f"{base.name}|{st.st_size}|{st.st_mtime_ns}\n".encode())
+            continue
+        for path in sorted(base.rglob("*")):
+            if not path.is_file():
+                continue
+            if path.name.endswith(".tmp") or path.name.startswith(".~"):
+                continue
+            if exclude_path and path == exclude_path:
+                continue
+            st = path.stat()
+            digest.update(
+                f"{path.relative_to(base)}|{st.st_size}|{st.st_mtime_ns}\n".encode()
+            )
+    return digest.hexdigest()
+
+
+class SnapshotStore:
+    """Owns the generated snapshot HTML and keeps it fresh."""
+
+    def __init__(
+        self,
+        output_html: Optional[Path] = None,
+        store_dir: Optional[Path] = None,
+        examples_bundle: Optional[Path] = None,
+        template_path: Optional[Path] = None,
+    ) -> None:
+        self.output_html = Path(output_html or SNAPSHOT_HTML).resolve()
+        self.store_dir = Path(store_dir or STORE).resolve()
+        self.examples_bundle = Path(examples_bundle or EXAMPLES_BUNDLE).resolve()
+        self.template_path = Path(template_path or VIEWER_TEMPLATE)
+        self._lock = threading.Lock()
+        self._fingerprint = ""
+        self._stop = threading.Event()
+        self._stats: Dict[str, Any] = {
+            "generated_at": None,
+            "trace_count": 0,
+            "error_count": 0,
+            "html_bytes": 0,
+            "output": str(self.output_html),
+        }
+
+    @property
+    def stats(self) -> Dict[str, Any]:
+        return dict(self._stats)
+
+    def fingerprint(self) -> str:
+        return store_fingerprint(
+            self.store_dir,
+            self.examples_bundle,
+            exclude=self.output_html,
+        )
+
+    def ensure(self, force: bool = False) -> Dict[str, Any]:
+        fingerprint = self.fingerprint()
+        with self._lock:
+            if (
+                not force
+                and fingerprint == self._fingerprint
+                and self.output_html.exists()
+            ):
+                return self.stats
+            bundle = build_snapshot_bundle(self.store_dir, self.examples_bundle)
+            html = render_snapshot_html(bundle, self.template_path)
+            write_snapshot_html(html, self.output_html)
+            self._fingerprint = fingerprint
+            self._stats = {
+                "generated_at": bundle["generated_at"],
+                "trace_count": len(bundle["traces"]),
+                "error_count": len(bundle["errors"]),
+                "html_bytes": len(html.encode("utf-8")),
+                "output": str(self.output_html),
+            }
+            return self.stats
+
+    def watch(self, interval: float = 2.0) -> None:
+        while not self._stop.wait(interval):
+            try:
+                before = self._fingerprint
+                stats = self.ensure()
+                if stats.get("generated_at") and self._fingerprint != before:
+                    print(
+                        f"[snapshot] updated: {stats['trace_count']} traces, "
+                        f"{stats['html_bytes'] // 1024} KB -> {stats['output']}",
+                        flush=True,
+                    )
+            except Exception:
+                traceback.print_exc()
+
+    def stop(self) -> None:
+        self._stop.set()
+
+
 class Handler(SimpleHTTPRequestHandler):
+    snapshot_store: Optional[SnapshotStore] = None
+    live_mode = False
+
     def __init__(self, *args, directory=None, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
 
+    def _accepts_gzip(self) -> bool:
+        return "gzip" in (self.headers.get("Accept-Encoding") or "").lower()
+
     def _send_json(self, code: int, obj: Any) -> None:
         payload = json.dumps(obj, ensure_ascii=False).encode("utf-8")
+        body = payload
+        encoding = None
+        if len(payload) > 64 * 1024 and self._accepts_gzip():
+            body = gzip.compress(payload, compresslevel=6, mtime=0)
+            encoding = "gzip"
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.send_header("Vary", "Accept-Encoding")
+        if encoding:
+            self.send_header("Content-Encoding", encoding)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _send_html(self, html: str) -> None:
+        payload = html.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
         self.send_header("Content-Length", str(len(payload)))
+        self.send_header("Cache-Control", "no-store")
         self.end_headers()
         self.wfile.write(payload)
+
+    def _serve_snapshot(self) -> None:
+        store = self.snapshot_store
+        if store is None:
+            self.send_error(500, "Snapshot store is not configured")
+            return
+        try:
+            store.ensure()
+        except Exception as exc:
+            traceback.print_exc()
+            # Prefer serving a slightly stale snapshot over a hard failure.
+            if not store.output_html.exists():
+                self._send_json(500, {"ok": False, "error": f"快照生成失败: {exc}"})
+                return
+        payload = store.output_html.read_bytes()
+        etag = '"' + hashlib.sha1(payload).hexdigest() + '"'
+        if self.headers.get("If-None-Match") == etag:
+            self.send_response(304)
+            self.send_header("ETag", etag)
+            self.send_header("Cache-Control", "no-cache")
+            self.send_header("Vary", "Accept-Encoding")
+            self.end_headers()
+            return
+
+        body = payload
+        encoding = None
+        if self._accepts_gzip():
+            body = gzip.compress(payload, compresslevel=6, mtime=0)
+            encoding = "gzip"
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("ETag", etag)
+        self.send_header("Vary", "Accept-Encoding")
+        if encoding:
+            self.send_header("Content-Encoding", encoding)
+        self.end_headers()
+        self.wfile.write(body)
 
     def do_GET(self):  # noqa: N802
         parsed = urlparse(self.path)
@@ -190,33 +512,95 @@ class Handler(SimpleHTTPRequestHandler):
             except Exception as exc:
                 self._send_json(200, {"ok": False, "id": tid, "error": str(exc)})
             return
+        if parsed.path == "/api/snapshot":
+            store = self.snapshot_store
+            stats = store.stats if store else {}
+            self._send_json(200, {"ok": bool(store), **stats})
+            return
         if parsed.path in ("/", "/index.html"):
-            html = VIEWER_TEMPLATE.read_text(encoding="utf-8")
-            # Live service mode: empty embedded bundle signals frontend to load from /api/traces
-            html = html.replace("__TRACE_DATA_JSON__", json.dumps({"mode": "service", "traces": []}))
-            payload = html.encode("utf-8")
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(payload)))
-            self.end_headers()
-            self.wfile.write(payload)
+            if self.live_mode:
+                html = VIEWER_TEMPLATE.read_text(encoding="utf-8")
+                # Live service mode: empty embedded bundle signals frontend to load from /api/traces
+                html = html.replace(
+                    "__TRACE_DATA_JSON__",
+                    json.dumps({"mode": "service", "traces": []}),
+                )
+                html = html.replace("__TRACE_PAYLOADS__", "")
+                self._send_html(html)
+            else:
+                self._serve_snapshot()
             return
         super().do_GET()
+
+    def do_POST(self):  # noqa: N802
+        parsed = urlparse(self.path)
+        if parsed.path == "/api/refresh":
+            store = self.snapshot_store
+            if store is None:
+                self._send_json(500, {"ok": False, "error": "Snapshot store is not configured"})
+                return
+            try:
+                stats = store.ensure(force=True)
+                self._send_json(200, {"ok": True, **stats})
+            except Exception as exc:
+                self._send_json(500, {"ok": False, "error": str(exc)})
+            return
+        self.send_error(404, "Not Found")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Serve Agent Trace Viz on port 23333.")
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=23333)
+    parser.add_argument(
+        "--live",
+        action="store_true",
+        help="Serve the legacy API-backed viewer instead of the embedded snapshot.",
+    )
+    parser.add_argument(
+        "--snapshot-out",
+        default=str(SNAPSHOT_HTML),
+        help="Path of the generated offline HTML snapshot (default: report.html).",
+    )
+    parser.add_argument(
+        "--refresh-interval",
+        type=float,
+        default=2.0,
+        help="Seconds between .trace scans; 0 disables background refresh.",
+    )
     args = parser.parse_args()
+
     STORE.mkdir(exist_ok=True)
+    store = SnapshotStore(output_html=Path(args.snapshot_out).resolve())
+    Handler.snapshot_store = store
+    Handler.live_mode = args.live
+
+    if not args.live:
+        stats = store.ensure(force=True)
+        print(
+            f"[snapshot] embedded {stats['trace_count']} trace(s), "
+            f"{stats['html_bytes'] // 1024} KB -> {stats['output']}",
+            flush=True,
+        )
+        if args.refresh_interval > 0:
+            threading.Thread(
+                target=store.watch,
+                args=(args.refresh_interval,),
+                daemon=True,
+                name="snapshot-watcher",
+            ).start()
+            print(f"[snapshot] watching .trace/ every {args.refresh_interval:g}s", flush=True)
+
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Agent Trace Viz service listening on http://{args.host}:{args.port}", flush=True)
+    if not args.live:
+        print("Offline snapshot: GET /  |  Force refresh: POST /api/refresh", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
+        store.stop()
         server.server_close()
 
 

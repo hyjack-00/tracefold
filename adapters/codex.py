@@ -178,9 +178,16 @@ def parse_codex_trace(
             if not isinstance(payload, dict):
                 continue
 
+            if not meta["model"]:
+                model = payload.get("model") or payload.get("model_slug")
+                if model:
+                    meta["model"] = str(model)
+
             if rec_type == "session_meta":
                 meta["trace_id"] = payload.get("session_id") or payload.get("id") or meta["trace_id"]
                 meta["cwd"] = payload.get("cwd") or meta["cwd"]
+                if payload.get("model") and not meta["model"]:
+                    meta["model"] = str(payload["model"])
                 meta["raw_meta"] = {
                     k: v
                     for k, v in payload.items()

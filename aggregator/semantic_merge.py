@@ -114,6 +114,7 @@ def apply_semantic_overlay(doc: Dict[str, Any], overlay: Dict[str, Any]) -> Dict
         "depth": depth,
         "level_labels": level_labels,
         "nodes": raw_nodes,
+        "provenance": "semantic",
     }
     errors, _warnings = validate_hierarchy(doc)
     if errors:
