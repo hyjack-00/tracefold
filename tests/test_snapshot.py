@@ -186,6 +186,32 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(tools["tools"]["sp_0001"]["output"], "2 passed")
         self.assertEqual(len(tools["tools"]["sp_0001"]["atomic_ops"]), 1)
 
+    def test_analyzer_survives_inventory_and_semantic_layer(self) -> None:
+        doc = make_doc("analyzed", "Analyzed")
+        doc["meta"]["model"] = "gpt-6-astra"
+        analyzer = {"harness": "agy", "model": "gemini-4-neon", "label": "Gemini 4 Neon (Low)"}
+        doc["meta"]["analyzer"] = analyzer
+        write_trace(self.store, "TRACE_analyzed", doc)
+        (self.store / "TRACE_analyzed" / "manifest.json").write_text(
+            json.dumps({
+                "title": "Analyzed",
+                "harness": "codex",
+                "model": "gpt-6-astra",
+                "analyzer": analyzer,
+                "scenario": "general",
+                "span_count": 1,
+            }, ensure_ascii=False),
+            encoding="utf-8",
+        )
+        inventory = server.scan_inventory(self.store, self.examples)
+        item = inventory["root_traces"][0]
+        self.assertEqual(item["analyzer"], analyzer)
+        self.assertEqual(item["model"], "gpt-6-astra")
+
+        semantic = server.load_trace_layer("store:TRACE_analyzed", "semantic", self.store, self.examples)
+        self.assertEqual(semantic["meta"]["analyzer"], analyzer)
+        self.assertEqual(semantic["meta"]["model"], "gpt-6-astra")
+
     def test_snapshot_store_rebuilds_when_store_changes(self) -> None:
         write_trace(self.store, "TRACE_alpha", make_doc("alpha", "Alpha"))
         output = self.tmp / "out" / "report.html"

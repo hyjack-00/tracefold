@@ -4,19 +4,34 @@
       "source": "/home/hyjack/.codex/sessions/2026/10/09/rollout-2026-10-09T10-18-55-01a11e74-d646-7840-88bf-aa0bca32da3c.jsonl",
       "harness": "codex",
       "scenario": "performance_optimization",
-      "overlay": "examples/overlays/cpelide_perf.json"
+      "overlay": "examples/overlays/cpelide_perf.json",
+      "analyzer": {
+        "harness": "agy",
+        "model": "gemini-4-neon",
+        "label": "Gemini 4 Neon (Low)"
+      }
     },
     {
       "source": "/home/hyjack/.codex/sessions/2026/10/26/rollout-2026-10-26T10-26-18-01a17606-69ff-7590-bbde-4c4d339bce85_01a17607-b2ad-7822-8168-79350df8d664.jsonl",
       "harness": "codex",
       "scenario": "general",
-      "overlay": "examples/overlays/web3_setup.json"
+      "overlay": "examples/overlays/web3_setup.json",
+      "analyzer": {
+        "harness": "agy",
+        "model": "gemini-4-neon",
+        "label": "Gemini 4 Neon (Low)"
+      }
     },
     {
       "source": "/home/hyjack/.codex/sessions/2026/11/23/rollout-2026-11-23T01-58-26-01a20468-cae9-7e31-99ba-7e01579f918d.jsonl",
       "harness": "codex",
       "scenario": "general",
-      "overlay": "examples/overlays/skills_upstream.json"
+      "overlay": "examples/overlays/skills_upstream.json",
+      "analyzer": {
+        "harness": "agy",
+        "model": "gemini-4-neon",
+        "label": "Gemini 4 Neon (Low)"
+      }
     }
   ]
 }

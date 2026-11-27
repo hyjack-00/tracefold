@@ -53,7 +53,7 @@ L1 阶段1·查看与定位
     │   ├── raw/                   # 原始未修改 Trace
     │   ├── normalized/            # 标准化 JSON + 基线预览（非语义最终稿）
     │   ├── aggregated/            # 仅人工语义层（服务优先加载）
-    │   └── manifest.json          # 标题、scenario、harness 等元信息
+    │   └── manifest.json          # 标题、scenario、harness、model、analyzer 等元信息
     └── fault-cases/               # 非 TRACE_ 开头的一级目录 = 可折叠分组
         └── TRACE_build-fix/
     ```
@@ -61,6 +61,7 @@ L1 阶段1·查看与定位
   - **Codex**（`adapters/codex.py`）
   - **Claude Code**（`adapters/claude_code.py`）
   - 其他 Harness 格式可由 Agent 按 `schemas/trace_schema.json` 自行转换（或扩展 `adapters/hy_generic.py`）。
+- **原始模型 vs Analyzer**：`manifest.json` / `meta` 里的 `model` 是原始 Trace 的模型，`analyzer` 是做语义聚类的 Agent/模型（如 `{"harness":"agy","model":"gemini-4-neon","label":"Gemini 4 Neon (Low)"}`）。两者不要混写；overlay 里也可以带 `harness` / `model` / `analyzer`。
 - **无损原则与原子拆解**：迁移原始 Trace 时不删除原始工具调用；复合命令拆解结果作为 `atomic_ops[]` 挂载在原 Span 下（前端以紧凑多行展示），聚合阶段再按需引用 `sp_xxxx` 或 `sp_xxxx#opN`。
 
 ---
@@ -71,7 +72,7 @@ L1 阶段1·查看与定位
 
 把节点发给一个没看过原始 Trace 的人，对方应当能读懂：
 
-1. **对象**：在哪个算子 / 文件 / 符号 / 命令 / 数据上动作？
+1. **对象**：在哪个仓库 / 文件 / 符号 / 命令 / 数据上动作？
 2. **证据**：看到了什么错误码、日志、数值、代码差异或对照结果？
 3. **判断**：因此确认或排除了什么？
 4. **结果**：改了什么，验证是否通过，剩下什么风险？
@@ -80,40 +81,22 @@ L1 阶段1·查看与定位
 
 ### 2.2 标题（`title`）
 
-- 公式：**具体动作 + 具体对象 / 现象**，例如：
-  - `复现 QuantBatchMatmul 精度偏差`
-  - `定位 tiling 越界`
-  - `修复 quant_b 参数解析`
-  - `回归 bf16 用例`
-- 反例：`查看与定位`、`执行构建运行`、`阶段1·查看与定位`、`查看 file`、`任务执行`。
+- 公式：**具体动作 + 具体对象 / 现象 / 目的**，例如：
+  - `评估选题并起草项目提案`
+  - `等待工具链与镜像构建完成`
+  - `改造项目配置以支持私有链`
+- 反例：`查看与定位`、`执行构建运行`、`阶段1·查看与定位`、`查看 file`、`任务执行`、`查看与定位：查看 hiera`。
 - 长度 7–15 字，**严禁截断、省略号、阶段编号**；前端已自动渲染 `#1` 序号。
 - 标题里出现的对象必须真的在该节点引用的 Span 中出现，不能从别的 case 借词。
 
 ### 2.3 `summary` / `bullets[]` / `outcome`
 
-- **summary**：1–3 句完整描述，必须包含至少一个具体事实：issue/PR 编号、算子名、dtype/shape、文件/符号、命令、错误码、指标。
+- **summary**：1–3 句完整描述，必须包含至少一个具体事实：对象、文件/符号、命令、错误码、指标。
 - **bullets[]**：证据链，列关键命令、报错、对照结果或代码改动；不要复述标题。
 - **outcome**：结论 + 验证状态，例如「确认根因在 `xxx.cpp` 的 tiling 边界；修复后 12/12 用例通过」。
 - **禁止**：用 `→` / `；` 拼接子标题充当 summary；用 `包含 N 个子项` / `总耗时` 充当 outcome；用 category 名充当标题。
 
-### 2.4 故障复现（`fault_reproduction`）必填事实
-
-不要只写「现象复现 → 假设排查 → 根因定位 → 修复实施 → 回归验证」这五个词，要落到事实：
-
-| 事实 | 必须写清 | 缺失时 |
-| --- | --- | --- |
-| issue / PR | 编号与标题 | 写「未关联 issue」并说明来源 |
-| 对象 | 算子、后端、dtype、shape / 规模、框架版本 | 写「未确认」 |
-| 现象 | 期望值 vs 实际值、错误签名、失败用例 | 不得省略 |
-| 复现 | 命令、环境、数据、最小输入 | 不得省略 |
-| 假设 | 假设 → 实验 → 观察 → 结论 | 至少一组 |
-| 根因 | 文件 / 符号 / 行 / 条件 / 提交 | 写「未定位」并说明卡点 |
-| 修复 | 改动点、diff / commit、为何这样改 | 未修复则写「未修复」 |
-| 回归 | 验证命令与结果（通过数/指标变化） | 未验证则写「未验证」 |
-
-这些事实可以分布在 L1 summary、L2 bullets、L3 outcome 中，但整条 Trace 必须能拼出完整链路。**不允许用「查看与定位」「执行构建」这类分类节点冒充根因或验证。**
-
-### 2.5 Scope：一条 Trace 只讲一个可命名的问题
+### 2.4 Scope：一条 Trace 只讲一个可命名的问题
 
 - 一个 `TRACE_*` 应当对应一个明确问题。若导入的是长 session 的切片、且 Span 中出现多个 `case_ids` / issue 编号：
   - 先确定**主 case**，把主 case 写进标题与 subtitle；
@@ -160,7 +143,7 @@ L1 阶段1·查看与定位
 
 | scenario | 叙事主线 | 必须落到 |
 | --- | --- | --- |
-| `fault_reproduction` | 现象复现 → 假设排查 → 根因定位 → 修复实施 → 回归验证 | issue、算子/dtype/shape、期望 vs 实际、错误签名、根因文件、修复、回归 |
+| `fault_reproduction` | 现象复现 → 假设排查 → 根因定位 → 修复实施 → 回归验证 | issue、对象、期望 vs 实际、错误签名、根因文件、修复、回归 |
 | `debugging` | 症状/日志 → 复现 → 假设 → 定位 → 修复 → 验证 | 现场证据、排除项、根因、验证结果 |
 | `performance_optimization` | 基线测量 → 瓶颈定位（profile）→ 优化手段 → 对照验证 → 收益结论 | 基线指标、profile 证据、实验组、收益数字 |
 | `feature_implementation` | 需求拆解 → 方案设计 → 实现 → 测试 → 交付 | 需求边界、关键设计、改动文件、验收结果 |
@@ -190,6 +173,7 @@ L1 阶段1·查看与定位
    ```bash
    python3 scripts/build_report.py --trace <raw.jsonl> --overlay overlay.json \
      --scenario fault_reproduction --strict \
+     --analyzer-harness dsh --analyzer-model deepseek-flash \
      --out-json .trace/TRACE_demo/aggregated/trace.json --out-html /tmp/preview.html
    ```
    `--strict` 会在基线或质量不达标时直接失败。

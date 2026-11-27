@@ -3,7 +3,11 @@
   "subtitle": "Codex 真实会话 · 8 轮交互 · 本地链 → Sepolia 测试网 → 课程 Geth 私有链演进",
   "scenario": "general",
   "depth": 3,
-  "level_labels": ["阶段 (L1)", "任务 (L2)", "意图 (L3)"],
+  "level_labels": [
+    "阶段 (L1)",
+    "任务 (L2)",
+    "意图 (L3)"
+  ],
   "nodes": [
     {
       "node_id": "L1_0",
@@ -180,7 +184,13 @@
       "actor": "mixed",
       "category": "explore",
       "status": "ok",
-      "span_refs": ["sp_0000", "sp_0001", "sp_0002", "sp_0003", "sp_0004"]
+      "span_refs": [
+        "sp_0000",
+        "sp_0001",
+        "sp_0002",
+        "sp_0003",
+        "sp_0004"
+      ]
     },
     {
       "node_id": "L3_1",
@@ -197,7 +207,12 @@
       "actor": "agent",
       "category": "edit",
       "status": "ok",
-      "span_refs": ["sp_0005", "sp_0006", "sp_0007", "sp_0008"]
+      "span_refs": [
+        "sp_0005",
+        "sp_0006",
+        "sp_0007",
+        "sp_0008"
+      ]
     },
     {
       "node_id": "L3_2",
@@ -214,7 +229,14 @@
       "actor": "agent",
       "category": "verify",
       "status": "error",
-      "span_refs": ["sp_0009", "sp_0010", "sp_0011", "sp_0012", "sp_0013", "sp_0014"]
+      "span_refs": [
+        "sp_0009",
+        "sp_0010",
+        "sp_0011",
+        "sp_0012",
+        "sp_0013",
+        "sp_0014"
+      ]
     },
     {
       "node_id": "L3_3",
@@ -231,7 +253,14 @@
       "actor": "agent",
       "category": "verify",
       "status": "ok",
-      "span_refs": ["sp_0015", "sp_0016", "sp_0017", "sp_0018", "sp_0019", "sp_0020"]
+      "span_refs": [
+        "sp_0015",
+        "sp_0016",
+        "sp_0017",
+        "sp_0018",
+        "sp_0019",
+        "sp_0020"
+      ]
     },
     {
       "node_id": "L3_4",
@@ -248,7 +277,12 @@
       "actor": "mixed",
       "category": "user_input",
       "status": "ok",
-      "span_refs": ["sp_0021", "sp_0022", "sp_0023", "sp_0024"]
+      "span_refs": [
+        "sp_0021",
+        "sp_0022",
+        "sp_0023",
+        "sp_0024"
+      ]
     },
     {
       "node_id": "L3_5",
@@ -265,7 +299,15 @@
       "actor": "agent",
       "category": "edit",
       "status": "ok",
-      "span_refs": ["sp_0025", "sp_0026", "sp_0027", "sp_0028", "sp_0029", "sp_0030", "sp_0031"]
+      "span_refs": [
+        "sp_0025",
+        "sp_0026",
+        "sp_0027",
+        "sp_0028",
+        "sp_0029",
+        "sp_0030",
+        "sp_0031"
+      ]
     },
     {
       "node_id": "L3_6",
@@ -281,7 +323,12 @@
       "actor": "agent",
       "category": "debug",
       "status": "error",
-      "span_refs": ["sp_0032", "sp_0033", "sp_0034", "sp_0035"]
+      "span_refs": [
+        "sp_0032",
+        "sp_0033",
+        "sp_0034",
+        "sp_0035"
+      ]
     },
     {
       "node_id": "L3_7",
@@ -298,7 +345,11 @@
       "actor": "agent",
       "category": "verify",
       "status": "ok",
-      "span_refs": ["sp_0036", "sp_0037", "sp_0038"]
+      "span_refs": [
+        "sp_0036",
+        "sp_0037",
+        "sp_0038"
+      ]
     },
     {
       "node_id": "L3_8",
@@ -315,7 +366,18 @@
       "actor": "mixed",
       "category": "explore",
       "status": "ok",
-      "span_refs": ["sp_0039", "sp_0040", "sp_0041", "sp_0042", "sp_0043", "sp_0044", "sp_0045", "sp_0046", "sp_0047", "sp_0048"]
+      "span_refs": [
+        "sp_0039",
+        "sp_0040",
+        "sp_0041",
+        "sp_0042",
+        "sp_0043",
+        "sp_0044",
+        "sp_0045",
+        "sp_0046",
+        "sp_0047",
+        "sp_0048"
+      ]
     },
     {
       "node_id": "L3_9",
@@ -332,7 +394,15 @@
       "actor": "agent",
       "category": "edit",
       "status": "ok",
-      "span_refs": ["sp_0049", "sp_0050", "sp_0051", "sp_0052", "sp_0053", "sp_0054", "sp_0055"]
+      "span_refs": [
+        "sp_0049",
+        "sp_0050",
+        "sp_0051",
+        "sp_0052",
+        "sp_0053",
+        "sp_0054",
+        "sp_0055"
+      ]
     },
     {
       "node_id": "L3_10",
@@ -349,7 +419,18 @@
       "actor": "mixed",
       "category": "explore",
       "status": "ok",
-      "span_refs": ["sp_0056", "sp_0057", "sp_0058", "sp_0059", "sp_0060", "sp_0061", "sp_0062", "sp_0063", "sp_0064", "sp_0065"]
+      "span_refs": [
+        "sp_0056",
+        "sp_0057",
+        "sp_0058",
+        "sp_0059",
+        "sp_0060",
+        "sp_0061",
+        "sp_0062",
+        "sp_0063",
+        "sp_0064",
+        "sp_0065"
+      ]
     },
     {
       "node_id": "L3_11",
@@ -366,7 +447,13 @@
       "actor": "mixed",
       "category": "debug",
       "status": "ok",
-      "span_refs": ["sp_0066", "sp_0067", "sp_0068", "sp_0069", "sp_0070"]
+      "span_refs": [
+        "sp_0066",
+        "sp_0067",
+        "sp_0068",
+        "sp_0069",
+        "sp_0070"
+      ]
     },
     {
       "node_id": "L3_12",
@@ -383,7 +470,15 @@
       "actor": "mixed",
       "category": "plan",
       "status": "ok",
-      "span_refs": ["sp_0071", "sp_0072", "sp_0073", "sp_0074", "sp_0075", "sp_0076", "sp_0077"]
+      "span_refs": [
+        "sp_0071",
+        "sp_0072",
+        "sp_0073",
+        "sp_0074",
+        "sp_0075",
+        "sp_0076",
+        "sp_0077"
+      ]
     },
     {
       "node_id": "L3_13",
@@ -400,7 +495,16 @@
       "actor": "mixed",
       "category": "synthesize",
       "status": "aborted",
-      "span_refs": ["sp_0078", "sp_0079", "sp_0080"]
+      "span_refs": [
+        "sp_0078",
+        "sp_0079",
+        "sp_0080"
+      ]
     }
-  ]
+  ],
+  "analyzer": {
+    "harness": "agy",
+    "model": "gemini-4-neon",
+    "label": "Gemini 4 Neon (Low)"
+  }
 }

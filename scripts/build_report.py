@@ -51,6 +51,8 @@ def build_bundle(
             scenario=spec.get("scenario", "general"),
             max_output_chars=int(spec.get("max_output_chars", 6000)),
         )
+        if spec.get("analyzer"):
+            doc["meta"]["analyzer"] = spec["analyzer"]
         overlay_raw = spec.get("overlay")
         if overlay_raw:
             overlay_path = _resolve_path(overlay_raw, base_dir)
@@ -124,6 +126,9 @@ def main() -> None:
         ],
     )
     parser.add_argument("--template", default=os.path.join(ROOT_DIR, "template", "trace_viewer.html"))
+    parser.add_argument("--analyzer-harness", help="Analyzer harness (e.g. agy, dsh).")
+    parser.add_argument("--analyzer-model", help="Analyzer model (e.g. gemini-4-neon).")
+    parser.add_argument("--analyzer-label", help="Human-readable analyzer label.")
     parser.add_argument("--out-html", required=True, help="Output HTML file path.")
     parser.add_argument("--out-json", help="Optional path to dump unified bundle JSON.")
     parser.add_argument(
@@ -150,6 +155,15 @@ def main() -> None:
     else:
         parser.error("Provide --config or at least one --trace.")
 
+    analyzer = None
+    if args.analyzer_harness or args.analyzer_model or args.analyzer_label:
+        analyzer = {
+            "harness": args.analyzer_harness or "",
+            "model": args.analyzer_model or "",
+            "label": args.analyzer_label or "",
+        }
+        for spec in specs:
+            spec.setdefault("analyzer", analyzer)
     bundle = build_bundle(specs, base_dir=base_dir, strict=args.strict)
     if args.out_json:
         os.makedirs(os.path.dirname(os.path.abspath(args.out_json)), exist_ok=True)

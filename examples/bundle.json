@@ -45,6 +45,11 @@
           "context_window": {
             "window_id": "01a11e74-d648-7360-84f7-753333f7aa08"
           }
+        },
+        "analyzer": {
+          "harness": "agy",
+          "model": "gemini-4-neon",
+          "label": "Gemini 4 Neon (Low)"
         }
       },
       "spans": [
@@ -8421,7 +8426,8 @@
             "started_at": "2026-10-10T02:52:04.213Z",
             "ended_at": "2026-10-10T02:56:01.753Z"
           }
-        ]
+        ],
+        "provenance": "semantic"
       }
     },
     {
@@ -8468,6 +8474,11 @@
           "context_window": {
             "window_id": "01a17606-6a01-7aa3-941f-906750e01c29"
           }
+        },
+        "analyzer": {
+          "harness": "agy",
+          "model": "gemini-4-neon",
+          "label": "Gemini 4 Neon (Low)"
         }
       },
       "spans": [
@@ -12848,7 +12859,8 @@
             "started_at": "2026-10-26T07:27:19.877Z",
             "ended_at": "2026-10-26T07:27:39.817Z"
           }
-        ]
+        ],
+        "provenance": "semantic"
       }
     },
     {
@@ -12899,6 +12911,11 @@
             "commit_hash": "595da575fbc49bce626605105cd34fabefe847d4",
             "branch": "main"
           }
+        },
+        "analyzer": {
+          "harness": "agy",
+          "model": "gemini-4-neon",
+          "label": "Gemini 4 Neon (Low)"
         }
       },
       "spans": [
@@ -16410,7 +16427,8 @@
             "started_at": "2026-11-22T18:49:09.307Z",
             "ended_at": "2026-11-22T18:49:19.572Z"
           }
-        ]
+        ],
+        "provenance": "semantic"
       }
     }
   ]

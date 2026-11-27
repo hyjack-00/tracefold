@@ -16,12 +16,13 @@ python3 server.py --port 23333
 - `GET /api/trace?id=...&layer=semantic|raw|tools|full`：分层取数；`full` 用于兼容完整 AgentTraceDocument。
 - `GET /api/snapshot`：仅快照模式返回快照信息。
 
-浏览器支持远程访问 `0.0.0.0:23333`。
+浏览器支持远程访问 `0.0.0.0:23333`。左侧每条 Trace 显示 Agent、原始 Model、Analyzer；标题栏右上角单独显示 Analyzer。
 
 ## Trace 存储规范（`.trace/`）
 
 - 以 `TRACE_` 开头的目录代表一个独立 Trace 包，内部保留 `raw/`、`normalized/`、`aggregated/` 与 `manifest.json`。
 - 其他一级目录作为左侧边栏的可折叠分组文件夹；根目录下的 `TRACE_*` 直接平铺展示。
+- `manifest.json` 可同时记录原始模型 `model` 与语义聚类模型 `analyzer`（如 `{"harness":"agy","model":"gemini-4-neon","label":"Gemini 4 Neon (Low)"}`）；前端会把两者分开显示。
 - `.trace/` 已加入 `.gitignore`，保证仓库零数据依赖。
 
 ```bash

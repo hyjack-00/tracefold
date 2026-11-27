@@ -62,6 +62,7 @@
   .badge-perf { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .badge-general { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
   .badge-model { background: #ECFEFF; color: #0E7490; border-color: #A5F3FC; }
+  .badge-analyzer { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .intent-tag {
     font-family: var(--font-mono); font-size: 9.5px; line-height: 1; padding: 2px 6px;
     border: 1px solid; border-radius: 999px; white-space: nowrap; flex: 0 0 auto;
@@ -453,7 +454,9 @@
     </div>
 
     <div class="meta-pills">
-      <div class="meta-stat"><span class="meta-stat-val" id="statModel">-</span><span class="meta-stat-lbl">Model</span></div>
+      <div class="meta-stat" title="原始 Trace 模型"><span class="meta-stat-val" id="statModel">-</span><span class="meta-stat-lbl">Model</span></div>
+      <div class="meta-divider"></div>
+      <div class="meta-stat" title="语义聚类 Analyzer"><span class="meta-stat-val" id="statAnalyzer">-</span><span class="meta-stat-lbl">Analyzer</span></div>
       <div class="meta-divider"></div>
       <div class="meta-stat"><span class="meta-stat-val" id="statDuration">-</span><span class="meta-stat-lbl">Active</span></div>
       <div class="meta-divider"></div>
@@ -578,7 +581,17 @@ __TRACE_PAYLOADS__
     const color = CAT_COLORS[category] || "#64748B";
     return `color:${color};border-color:${color}55;background:${color}12;`;
   }
-  const HARNESS_MAP = { codex: "Codex", claude_code: "Claude Code", hy: "HY", generic: "Generic" };
+  const HARNESS_MAP = { codex: "Codex", claude_code: "Claude Code", hy: "HY", generic: "Generic", agy: "Anti Gravity", dsh: "DeepSeek" };
+  function resolveAnalyzer(meta) {
+    const a = meta?.analyzer;
+    if (!a) return null;
+    if (typeof a === "string") return { label: a, short: a, title: a };
+    const harness = a.harness || a.name || "";
+    const model = a.model || "";
+    const label = a.label || [harness, model].filter(Boolean).join(" · ") || "未知";
+    const short = (harness && model) ? `${harness}/${model}` : (model || harness || label);
+    return { label, short, title: label };
+  }
 
   let embedded = { traces: [] };
   try { embedded = JSON.parse(document.getElementById("trace-data").textContent); } catch (e) {}
@@ -690,12 +703,14 @@ __TRACE_PAYLOADS__
 
   function renderTraceItemHtml(item) {
     const isAct = state.activeId === item.id;
+    const analyzer = resolveAnalyzer(item);
     return `
       <div class="trace-item ${isAct ? "active" : ""}" data-tid="${escHtml(item.id)}">
         <div class="trace-item-title">${escHtml(item.title || item.name)}</div>
         <div style="display:flex;gap:4px;margin-bottom:3px;flex-wrap:wrap;">
           <span class="badge badge-harness" style="font-size:9px;padding:0 5px;" title="Agent">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Agent")}</span>
-          <span class="badge badge-model" style="font-size:9px;padding:0 5px;" title="Model">${escHtml(item.model || "模型未知")}</span>
+          <span class="badge badge-model" style="font-size:9px;padding:0 5px;" title="原始模型">${escHtml(item.model || "模型未知")}</span>
+          ${analyzer ? `<span class="badge badge-analyzer" style="font-size:9px;padding:0 5px;" title="Analyzer: ${escHtml(analyzer.title)}">AN: ${escHtml(analyzer.short)}</span>` : ""}
         </div>
         ${item.span_count ? `<div class="trace-item-meta"><span>${item.span_count} spans</span><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
       </div>
@@ -910,7 +925,10 @@ __TRACE_PAYLOADS__
     $("hdrSubtitle").textContent = m.subtitle || m.cwd || "";
     $("hdrHarness").textContent = HARNESS_MAP[m.harness] || m.harness || "Agent";
     $("hdrModel").textContent = m.model || "模型未知";
+    const analyzer = resolveAnalyzer(m);
     $("statModel").textContent = m.model || "-";
+    $("statAnalyzer").textContent = analyzer ? analyzer.short : "-";
+    $("statAnalyzer").title = analyzer ? analyzer.title : "语义聚类 Analyzer 未记录";
     $("statDuration").textContent = fmtDur(activeDur);
     $("statCounts").textContent = `${doc.span_count ?? (doc.spans || []).length}`;
     $("statTokens").textContent = fmtTokens(m.usage?.total_tokens);

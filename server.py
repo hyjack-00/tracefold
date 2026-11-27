@@ -72,6 +72,7 @@ def _inspect_trace_dir(
         "path": _display_path(trace_dir),
         "harness": "unknown",
         "model": "",
+        "analyzer": None,
         "scenario": "general",
         "status": "ok",
     }
@@ -83,6 +84,7 @@ def _inspect_trace_dir(
                 item["title"] = m.get("title") or m.get("name") or item["title"]
                 item["harness"] = m.get("harness") or item["harness"]
                 item["model"] = m.get("model") or item["model"]
+                item["analyzer"] = m.get("analyzer") or item["analyzer"]
                 item["scenario"] = m.get("scenario") or item["scenario"]
                 item["subtitle"] = m.get("subtitle") or m.get("description") or ""
                 if m.get("span_count"):
@@ -135,6 +137,7 @@ def scan_inventory(
                     "source": "example",
                     "harness": m.get("harness") or "generic",
                     "model": m.get("model") or "",
+                    "analyzer": m.get("analyzer") or None,
                     "scenario": m.get("scenario") or "general",
                     "span_count": len(doc.get("spans") or []),
                     "duration_ms": m.get("duration_ms") or 0,
@@ -334,6 +337,10 @@ def build_snapshot_bundle(
         if (doc.get("meta") or {}).get("subtitle"):
             item["subtitle"] = doc["meta"]["subtitle"]
         item["span_count"] = len(doc.get("spans") or [])
+        if (doc.get("meta") or {}).get("analyzer"):
+            item["analyzer"] = doc["meta"]["analyzer"]
+        elif item.get("analyzer"):
+            doc.setdefault("meta", {})["analyzer"] = item["analyzer"]
         if item.get("model"):
             doc.setdefault("meta", {})["model"] = item["model"]
         elif (doc.get("meta") or {}).get("model"):

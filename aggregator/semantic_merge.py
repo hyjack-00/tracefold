@@ -19,6 +19,12 @@ def apply_semantic_overlay(doc: Dict[str, Any], overlay: Dict[str, Any]) -> Dict
         doc["meta"]["subtitle"] = overlay["subtitle"]
     if overlay.get("scenario"):
         doc["meta"]["scenario"] = overlay["scenario"]
+    if overlay.get("harness"):
+        doc["meta"]["harness"] = overlay["harness"]
+    if overlay.get("model"):
+        doc["meta"]["model"] = overlay["model"]
+    if overlay.get("analyzer"):
+        doc["meta"]["analyzer"] = overlay["analyzer"]
 
     span_map: Dict[str, Dict[str, Any]] = {}
     op_map: Dict[str, Dict[str, Any]] = {}

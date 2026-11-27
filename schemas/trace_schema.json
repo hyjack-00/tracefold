@@ -4,7 +4,10 @@
   "title": "AgentTraceBundle",
   "description": "Standardized multi-harness Agent Trace and multi-level semantic aggregation schema (inspired by OpenTelemetry GenAI & OpenInference).",
   "type": "object",
-  "required": ["schema_version", "traces"],
+  "required": [
+    "schema_version",
+    "traces"
+  ],
   "properties": {
     "schema_version": {
       "type": "string",
@@ -25,26 +28,55 @@
   "$defs": {
     "AgentTraceDocument": {
       "type": "object",
-      "required": ["meta", "spans", "hierarchy"],
+      "required": [
+        "meta",
+        "spans",
+        "hierarchy"
+      ],
       "properties": {
-        "meta": { "$ref": "#/$defs/TraceMeta" },
+        "meta": {
+          "$ref": "#/$defs/TraceMeta"
+        },
         "spans": {
           "type": "array",
-          "items": { "$ref": "#/$defs/RawSpan" }
+          "items": {
+            "$ref": "#/$defs/RawSpan"
+          }
         },
-        "hierarchy": { "$ref": "#/$defs/SemanticHierarchy" }
+        "hierarchy": {
+          "$ref": "#/$defs/SemanticHierarchy"
+        }
       }
     },
     "TraceMeta": {
       "type": "object",
-      "required": ["trace_id", "title", "harness", "duration_ms"],
+      "required": [
+        "trace_id",
+        "title",
+        "harness",
+        "duration_ms"
+      ],
       "properties": {
-        "trace_id": { "type": "string" },
-        "title": { "type": "string" },
-        "subtitle": { "type": "string" },
+        "trace_id": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "subtitle": {
+          "type": "string"
+        },
         "harness": {
           "type": "string",
-          "enum": ["codex", "claude_code", "hy", "multica", "generic"]
+          "enum": [
+            "agy",
+            "claude_code",
+            "codex",
+            "dsh",
+            "generic",
+            "hy",
+            "multica"
+          ]
         },
         "scenario": {
           "type": "string",
@@ -62,134 +94,355 @@
             "general"
           ]
         },
-        "model": { "type": "string" },
-        "cwd": { "type": "string" },
-        "source_file": { "type": "string" },
-        "started_at": { "type": ["string", "null"] },
-        "ended_at": { "type": ["string", "null"] },
-        "duration_ms": { "type": "number", "minimum": 0 },
-        "turn_count": { "type": "integer", "minimum": 0 },
-        "tool_call_count": { "type": "integer", "minimum": 0 },
-        "user_turn_count": { "type": "integer", "minimum": 0 },
+        "model": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "source_file": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ended_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "turn_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "tool_call_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "user_turn_count": {
+          "type": "integer",
+          "minimum": 0
+        },
         "usage": {
           "type": "object",
           "properties": {
-            "input_tokens": { "type": "integer", "minimum": 0 },
-            "output_tokens": { "type": "integer", "minimum": 0 },
-            "cached_tokens": { "type": "integer", "minimum": 0 },
-            "reasoning_tokens": { "type": "integer", "minimum": 0 },
-            "total_tokens": { "type": "integer", "minimum": 0 },
-            "cost_usd": { "type": ["number", "null"] }
+            "input_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "output_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cached_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "reasoning_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "total_tokens": {
+              "type": "integer",
+              "minimum": 0
+            },
+            "cost_usd": {
+              "type": [
+                "number",
+                "null"
+              ]
+            }
           }
         },
-        "raw_meta": { "type": "object" }
+        "raw_meta": {
+          "type": "object"
+        },
+        "analyzer": {
+          "type": "object",
+          "properties": {
+            "harness": {
+              "type": "string"
+            },
+            "model": {
+              "type": "string"
+            },
+            "label": {
+              "type": "string"
+            }
+          },
+          "additionalProperties": true
+        }
       }
     },
     "AtomicOp": {
       "type": "object",
-      "required": ["op_id", "index", "command", "category"],
+      "required": [
+        "op_id",
+        "index",
+        "command",
+        "category"
+      ],
       "properties": {
-        "op_id": { "type": "string" },
-        "index": { "type": "integer", "minimum": 0 },
-        "verb": { "type": "string" },
-        "target": { "type": "string" },
-        "command": { "type": "string" },
-        "category": { "type": "string" },
-        "estimated_duration_ms": { "type": "number", "minimum": 0 }
+        "op_id": {
+          "type": "string"
+        },
+        "index": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "verb": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "command": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "estimated_duration_ms": {
+          "type": "number",
+          "minimum": 0
+        }
       }
     },
     "RawSpan": {
       "type": "object",
-      "required": ["span_id", "seq", "kind", "name", "duration_ms", "status"],
+      "required": [
+        "span_id",
+        "seq",
+        "kind",
+        "name",
+        "duration_ms",
+        "status"
+      ],
       "properties": {
-        "span_id": { "type": "string" },
-        "parent_span_id": { "type": ["string", "null"] },
-        "seq": { "type": "integer", "minimum": 0 },
-        "turn_index": { "type": "integer", "minimum": 0 },
+        "span_id": {
+          "type": "string"
+        },
+        "parent_span_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "seq": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "turn_index": {
+          "type": "integer",
+          "minimum": 0
+        },
         "kind": {
           "type": "string",
-          "enum": ["user", "assistant", "reasoning", "tool", "wait", "system"]
+          "enum": [
+            "user",
+            "assistant",
+            "reasoning",
+            "tool",
+            "wait",
+            "system"
+          ]
         },
         "openinference_kind": {
           "type": "string",
-          "enum": ["AGENT", "LLM", "TOOL", "CHAIN", "RETRIEVER", "USER"]
+          "enum": [
+            "AGENT",
+            "LLM",
+            "TOOL",
+            "CHAIN",
+            "RETRIEVER",
+            "USER"
+          ]
         },
-        "name": { "type": "string" },
-        "started_at": { "type": ["string", "null"] },
-        "ended_at": { "type": ["string", "null"] },
-        "offset_ms": { "type": "number", "minimum": 0 },
-        "duration_ms": { "type": "number", "minimum": 0 },
+        "name": {
+          "type": "string"
+        },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ended_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offset_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0
+        },
         "status": {
           "type": "string",
-          "enum": ["ok", "error", "aborted", "running"]
+          "enum": [
+            "ok",
+            "error",
+            "aborted",
+            "running"
+          ]
         },
         "input": {},
         "output": {},
-        "summary": { "type": "string" },
+        "summary": {
+          "type": "string"
+        },
         "atomic_ops": {
           "type": "array",
-          "items": { "$ref": "#/$defs/AtomicOp" }
+          "items": {
+            "$ref": "#/$defs/AtomicOp"
+          }
         },
-        "extensions": { "type": "object" }
+        "extensions": {
+          "type": "object"
+        }
       }
     },
     "SemanticHierarchy": {
       "type": "object",
-      "required": ["depth", "level_labels", "nodes"],
+      "required": [
+        "depth",
+        "level_labels",
+        "nodes"
+      ],
       "properties": {
-        "depth": { "type": "integer", "minimum": 3, "maximum": 4 },
+        "depth": {
+          "type": "integer",
+          "minimum": 3,
+          "maximum": 4
+        },
         "level_labels": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "nodes": {
           "type": "array",
-          "items": { "$ref": "#/$defs/SemanticNode" }
+          "items": {
+            "$ref": "#/$defs/SemanticNode"
+          }
         }
       }
     },
     "SemanticNode": {
       "type": "object",
-      "required": ["node_id", "level", "order", "title", "summary", "actor", "category", "duration_ms", "status", "span_refs"],
+      "required": [
+        "node_id",
+        "level",
+        "order",
+        "title",
+        "summary",
+        "actor",
+        "category",
+        "duration_ms",
+        "status",
+        "span_refs"
+      ],
       "properties": {
-        "node_id": { "type": "string" },
-        "level": { "type": "integer", "minimum": 1, "maximum": 4 },
-        "order": { "type": "integer", "minimum": 0 },
-        "parent_id": { "type": ["string", "null"] },
+        "node_id": {
+          "type": "string"
+        },
+        "level": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 4
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parent_id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
         "children_ids": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "title": {
           "type": "string",
           "minLength": 1,
           "maxLength": 20
         },
-        "summary": { "type": "string" },
+        "summary": {
+          "type": "string"
+        },
         "bullets": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
-        "outcome": { "type": "string" },
+        "outcome": {
+          "type": "string"
+        },
         "actor": {
           "type": "string",
-          "enum": ["agent", "user", "mixed"]
+          "enum": [
+            "agent",
+            "user",
+            "mixed"
+          ]
         },
         "category": {
           "type": "string",
           "description": "Soft reference category assigned by Agent (e.g. explore, plan, edit, execute, profile, verify, debug, user_input, wait, synthesize)."
         },
-        "started_at": { "type": ["string", "null"] },
-        "ended_at": { "type": ["string", "null"] },
-        "offset_ms": { "type": "number", "minimum": 0 },
-        "duration_ms": { "type": "number", "minimum": 0 },
+        "started_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ended_at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "offset_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "duration_ms": {
+          "type": "number",
+          "minimum": 0
+        },
         "status": {
           "type": "string",
-          "enum": ["ok", "error", "partial", "aborted"]
+          "enum": [
+            "ok",
+            "error",
+            "partial",
+            "aborted"
+          ]
         },
         "span_refs": {
           "type": "array",
-          "items": { "type": "string" }
+          "items": {
+            "type": "string"
+          }
         },
         "metrics": {
           "type": "object",

@@ -687,5 +687,10 @@
         "sp_0200"
       ]
     }
-  ]
+  ],
+  "analyzer": {
+    "harness": "agy",
+    "model": "gemini-4-neon",
+    "label": "Gemini 4 Neon (Low)"
+  }
 }
