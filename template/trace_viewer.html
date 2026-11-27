@@ -186,9 +186,11 @@
   .col-header {
     position: sticky; top: 0; z-index: 12;
     background: rgba(248, 250, 252, 0.96); backdrop-filter: blur(6px);
-    padding: 4px 4px 7px 2px; margin-bottom: 8px;
+    padding: 5px 10px 7px 4px; margin-bottom: 8px;
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
+    border-bottom: 1px solid var(--border);
+    border-right: 1.5px solid #CBD5E1;
+    cursor: pointer; user-select: none;
   }
   .col-header:hover .col-title { color: var(--accent); }
   .col-head-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
@@ -196,16 +198,33 @@
   .col-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; white-space: nowrap; }
   .col-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 0 6px; border-radius: 99px; }
 
-  /* Visible Column Boundary + Resizer */
+  /* Header-only visible boundary; resizer highlights on hover/drag */
   .col-resizer {
-    position: absolute; top: 0; right: 0; width: 12px; bottom: 0;
+    position: absolute; top: 0; right: 0; width: 10px; bottom: 0;
     cursor: col-resize; z-index: 20;
   }
   .col-resizer::after {
-    content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 1.5px;
-    background: #CBD5E1; transition: background 0.12s, width 0.12s;
+    content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px;
+    background: transparent; transition: background 0.12s;
   }
-  .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); width: 2.5px; }
+  .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
+
+  /* U / A / T Compact Display-Depth Inputs in Raw Header */
+  .depth-controls { display: inline-flex; align-items: center; gap: 5px; margin-left: auto; }
+  .depth-chip {
+    display: inline-flex; align-items: center; gap: 2px;
+    background: var(--bg-surface); border: 1px solid var(--border); border-radius: 5px;
+    padding: 1px 4px; font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  }
+  .depth-chip input {
+    width: 24px; border: none; outline: none; background: transparent;
+    font-family: var(--font-mono); font-size: 10.5px; font-weight: 600; color: var(--text-primary);
+    text-align: center; -moz-appearance: textfield;
+  }
+  .depth-chip input::-webkit-outer-spin-button, .depth-chip input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .depth-u { color: #4F46E5; border-color: #C7D2FE; }
+  .depth-a { color: #047857; border-color: #A7F3D0; }
+  .depth-t { color: #0369A1; border-color: #BAE6FD; }
 
   .col-body { position: relative; width: 100%; }
 
@@ -280,11 +299,14 @@
     letter-spacing: 0.04em;
   }
   .raw-row {
-    display: flex; align-items: flex-start; gap: 7px; padding: 6px 10px; border-bottom: 1px solid #F1F5F9;
+    display: flex; align-items: flex-start; gap: 7px; padding: 6px 10px 6px 8px; border-bottom: 1px solid #F1F5F9;
+    border-left: 3px solid transparent;
     cursor: pointer; position: relative; transition: background 0.1s;
   }
-  .raw-row:hover { background: #F8FAFC; }
-  .raw-row.active { background: var(--accent-soft); }
+  .raw-row.region-0 { background: #FFFFFF; border-left-color: #E2E8F0; }
+  .raw-row.region-1 { background: #F8FAFC; border-left-color: #CBD5E1; }
+  .raw-row:hover { background: #F1F5F9; }
+  .raw-row.active { background: var(--accent-soft); border-left-color: var(--accent); }
   .raw-row.linked { background: #F0F7FF; }
   .raw-seq { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); width: 28px; flex-shrink: 0; padding-top: 1px; }
   .raw-kind {
@@ -298,7 +320,10 @@
   .kind-wait { background: #F3E8FF; color: #7E22CE; }
   .kind-system { background: #F1F5F9; color: #475569; }
   .raw-content { flex: 1 1 auto; min-width: 0; }
-  .raw-summary { font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .raw-summary {
+    font-family: var(--font-mono); font-size: 11px; color: var(--text-primary); line-height: 1.38;
+    display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word;
+  }
   /* Compact multi-line atomic ops under one TOOL badge */
   .raw-atomic-lines {
     margin-top: 2px; padding-left: 7px; border-left: 2px solid #CBD5E1;
@@ -311,14 +336,12 @@
   .raw-atomic-verb { color: var(--accent); font-weight: 600; margin-right: 4px; }
   .raw-dur { font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); width: 48px; text-align: right; flex-shrink: 0; padding-top: 1px; }
 
-  /* Floating Right Span Inspector Drawer (1/3 page width) */
-  .inspector-drawer {
-    position: fixed; top: 86px; right: 14px; bottom: 14px; width: 33vw; min-width: 320px; max-width: 640px;
-    background: var(--bg-surface); border: 1px solid var(--border-strong);
-    border-radius: 10px; box-shadow: 0 12px 32px rgba(15, 23, 42, 0.14);
-    display: flex; flex-direction: column; overflow: hidden; z-index: 40;
+  /* Vertically Sticky, Horizontally In-Canvas Span Inspector (1/3 page width) */
+  .inspector-panel {
+    position: sticky; top: 36px; background: var(--bg-surface); border: 1px solid var(--border);
+    border-radius: 8px; box-shadow: var(--shadow-xs); max-height: calc(100vh - 132px);
+    display: flex; flex-direction: column; overflow: hidden;
   }
-  .inspector-drawer.hidden { display: none; }
   .inspector-head { padding: 8px 12px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 6px; background: #FAFBFC; }
   .inspector-body { flex: 1 1 auto; overflow-y: auto; padding: 10px 12px; display: flex; flex-direction: column; gap: 10px; }
   .insp-card { background: var(--bg-canvas); border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; }
@@ -376,7 +399,6 @@
       <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
-    <button class="action-btn" id="btnToggleInspector" title="显示/隐藏右侧 Span 详情浮窗">Span 详情</button>
     <button class="action-btn" id="btnExpandAll">展开详情</button>
   </header>
 
@@ -425,40 +447,46 @@
         </section>
 
         <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:33vw;">
-          <div class="col-header" data-toggle-col="raw" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">原始 Trace</span></div><span class="col-count" id="count_raw">0</span></div>
+          <div class="col-header" data-toggle-col="raw" title="点击折叠/展开此列">
+            <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">原始 Trace</span><span class="col-count" id="count_raw">0</span></div>
+            <div class="depth-controls" title="展示行数力度：U(User) / A(Agent) / T(Tool)">
+              <label class="depth-chip depth-u">U<input type="number" id="depthU" min="1" max="10" value="2" /></label>
+              <label class="depth-chip depth-a">A<input type="number" id="depthA" min="1" max="10" value="2" /></label>
+              <label class="depth-chip depth-t">T<input type="number" id="depthT" min="1" max="10" value="3" /></label>
+            </div>
+          </div>
           <div class="col-body" id="body_raw">
             <div class="raw-panel">
               <div class="raw-toolbar">
-                <input type="text" class="raw-search" id="rawSearch" placeholder="搜索命令、输出..." />
-                <button class="filter-chip active" data-kind="all">全部</button>
-                <button class="filter-chip" data-kind="user">User</button>
-                <button class="filter-chip" data-kind="tool">Tool</button>
-                <button class="filter-chip" data-kind="assistant">Assistant</button>
-                <button class="filter-chip" data-kind="reasoning">Reason</button>
-                <button class="filter-chip" data-kind="wait">Wait</button>
-                <button class="filter-chip" data-kind="error">Err</button>
+                <input type="text" class="raw-search" id="rawSearch" placeholder="搜索..." />
+                <button class="filter-chip active" data-group="u">U User</button>
+                <button class="filter-chip active" data-group="a">A Agent</button>
+                <button class="filter-chip" data-group="t">T Tool</button>
+                <button class="filter-chip" data-group="err">Err</button>
               </div>
               <div id="rawList"></div>
             </div>
           </div>
           <div class="col-resizer" data-resize="raw"></div>
         </section>
+
+        <section class="canvas-col is-inspector" id="col_inspector" data-col="inspector" style="width:33vw;">
+          <div class="col-header" data-toggle-col="inspector" title="点击折叠/展开此列">
+            <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">Span 详情</span></div>
+            <button class="action-btn" id="btnRawJsonToggle" style="padding:1px 6px;font-size:10px;">Raw JSON</button>
+          </div>
+          <div class="col-body">
+            <div class="inspector-panel">
+              <div class="inspector-head"><strong id="inspTitle" style="font-size:12px;">未选择 Span</strong></div>
+              <div class="inspector-body" id="inspBody">
+                <div style="color:var(--text-muted);padding:24px 12px;text-align:center;">点击左侧任意原始 Span 查看详细输入、输出与原子命令</div>
+              </div>
+            </div>
+          </div>
+          <div class="col-resizer" data-resize="inspector"></div>
+        </section>
       </div>
     </main>
-
-    <!-- Floating Right Span Inspector Drawer (1/3 Page Width) -->
-    <aside class="inspector-drawer hidden" id="inspectorDrawer">
-      <div class="inspector-head">
-        <strong id="inspTitle" style="font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">选择一个 Span</strong>
-        <div style="display:flex;gap:5px;flex-shrink:0;">
-          <button class="action-btn" id="btnRawJsonToggle" style="padding:2px 6px;font-size:10px;">Raw JSON</button>
-          <button class="action-btn" id="btnCloseInspector" style="padding:2px 7px;font-size:11px;" title="关闭详情浮窗">✕</button>
-        </div>
-      </div>
-      <div class="inspector-body" id="inspBody">
-        <div style="color:var(--text-muted);padding:16px;text-align:center;">点击任意原始 Span 查看详情</div>
-      </div>
-    </aside>
   </div>
 </div>
 
@@ -493,7 +521,8 @@
     selectedNodeId: null,
     expandedNodes: new Set(),
     allExpanded: false,
-    rawFilter: "all",
+    rawGroups: { u: true, a: true, t: false, err: false },
+    depths: { u: 2, a: 2, t: 3 },
     rawSearch: "",
     selectedSpanId: null,
     showRawJson: false,
@@ -683,7 +712,7 @@
   }
 
   function applyColumnVisibility() {
-    const order = ["l1", "l2", "l3", "raw"];
+    const order = ["l1", "l2", "l3", "raw", "inspector"];
     order.forEach((k) => {
       const el = $(`col_${k}`);
       if (el) el.classList.toggle("collapsed-col", !state.cols[k]);
@@ -793,40 +822,75 @@
     });
   }
 
-  function measureVisibleRawRows() {
-    const rawBody = $("body_raw");
-    const map = new Map();
-    if (!rawBody || !state.cols.raw) return map;
-    const baseTop = rawBody.getBoundingClientRect().top;
-    rawBody.querySelectorAll(".raw-row").forEach(row => {
-      const r = row.getBoundingClientRect();
-      map.set(row.dataset.spanId, { top: r.top - baseTop, height: r.height });
-    });
-    return map;
+  function resolveL3AnchorMap(nodes, visibleSpanIds, allSpans) {
+    // Map each L3 node -> its anchor visible span_id (first visible mapped span, or nearest preceding visible span)
+    const visibleSet = new Set(visibleSpanIds);
+    const spanSeq = new Map(allSpans.map((s, i) => [s.span_id, i]));
+    const anchors = new Map();
+    const l3 = nodes.filter(n => n.level === 3);
+    for (const n of l3) {
+      const refs = (n.span_refs || []).map(r => r.split("#")[0]);
+      const direct = refs.find(sid => visibleSet.has(sid));
+      if (direct) {
+        anchors.set(n.node_id, direct);
+        continue;
+      }
+      // Fallback: nearest preceding visible span in chronological order
+      const firstIdx = refs.map(sid => spanSeq.get(sid)).filter(x => x !== undefined).sort((a, b) => a - b)[0];
+      if (firstIdx !== undefined) {
+        let best = null;
+        for (let i = firstIdx; i >= 0; i--) {
+          if (visibleSet.has(allSpans[i].span_id)) { best = allSpans[i].span_id; break; }
+        }
+        if (!best && visibleSpanIds.length) best = visibleSpanIds[0];
+        if (best) anchors.set(n.node_id, best);
+      }
+    }
+    return anchors;
   }
 
   function layoutRightToLeft(nodes) {
     const GAP = 7;
     const GROUP_GAP = 10;
     const pos = new Map();
-    const rawPosMap = measureVisibleRawRows();
+    const doc = state.currentDoc;
+    const allSpans = doc?.spans || [];
 
-    // 1. Lay out L3 aligned to its currently visible mapped Raw Trace rows (dynamic even when filtered!)
+    // Clear any previous dynamic spacers on raw rows before measuring
+    const rawBody = $("body_raw");
+    if (rawBody) {
+      rawBody.querySelectorAll(".raw-row").forEach(r => { r.style.marginTop = ""; });
+    }
+
+    const visibleRows = rawBody && state.cols.raw ? Array.from(rawBody.querySelectorAll(".raw-row")) : [];
+    const visibleIds = visibleRows.map(r => r.dataset.spanId);
+    const l3Anchors = resolveL3AnchorMap(nodes, visibleIds, allSpans);
+
+    // 1. Lay out L3 TOP-aligned to its anchor raw row; if L3 pushes past the raw row, push the raw row down 1-to-1!
     const l3 = nodes.filter(n => n.level === 3);
+    const pushedSpans = new Set();
     let cursor3 = 0, prevP = null;
     for (const n of l3) {
       const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
       if (!el) continue;
       if (prevP !== null && n.parent_id !== prevP) cursor3 += GROUP_GAP;
-      const h = el.offsetHeight || 42;
-      const matchedRaw = (n.span_refs || [])
-        .map(r => rawPosMap.get(r.split("#")[0]))
-        .filter(Boolean);
+      const h = el.offsetHeight || 40;
+      const anchorSid = l3Anchors.get(n.node_id);
       let desired = cursor3;
-      if (matchedRaw.length) {
-        const minR = Math.min(...matchedRaw.map(x => x.top));
-        const maxR = Math.max(...matchedRaw.map(x => x.top + x.height));
-        desired = (minR + maxR) / 2 - h / 2;
+      if (anchorSid && rawBody && state.cols.raw) {
+        const rowEl = rawBody.querySelector(`.raw-row[data-span-id="${CSS.escape(anchorSid)}"]`);
+        if (rowEl) {
+          const baseTop = rawBody.getBoundingClientRect().top;
+          const rowTop = rowEl.getBoundingClientRect().top - baseTop;
+          if (!pushedSpans.has(anchorSid) && cursor3 > rowTop + 2) {
+            // Push raw row down so the first L3 intent aligns 1-to-1 horizontally!
+            rowEl.style.marginTop = `${Math.round(cursor3 - rowTop)}px`;
+            desired = cursor3;
+          } else {
+            desired = rowTop;
+          }
+          pushedSpans.add(anchorSid);
+        }
       }
       const top = Math.max(cursor3, Math.round(desired));
       el.style.top = `${top}px`;
@@ -836,14 +900,14 @@
     }
     let maxH = cursor3;
 
-    // 2. Lay out L2 aligned to L3, then L1 aligned to L2
+    // 2. Lay out L2 aligned to L3 center, then L1 aligned to L2 center
     for (const lvl of [2, 1]) {
       const list = nodes.filter(n => n.level === lvl);
       let cursor = 0;
       for (const n of list) {
         const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
         if (!el) continue;
-        const h = el.offsetHeight || 42;
+        const h = el.offsetHeight || 40;
         const cPos = (n.children_ids || []).map(cid => pos.get(cid)).filter(Boolean);
         let desired = cursor;
         if (cPos.length) {
@@ -858,7 +922,7 @@
       }
       if (cursor > maxH) maxH = cursor;
     }
-    const rawH = $("body_raw") ? $("body_raw").offsetHeight : 0;
+    const rawH = rawBody ? rawBody.offsetHeight : 0;
     const finalH = Math.max(maxH + 24, rawH + 24, 240);
     for (const k of ["l1", "l2", "l3"]) {
       const b = $(`body_${k}`);
@@ -909,12 +973,18 @@
       }
     }
 
-    // 2. Connect rightmost visible semantic column -> Raw Trace rows (dynamic after filtering!)
+    // 2. Connect rightmost visible semantic column -> Raw Trace anchor row (top-aligned / fallback preserved!)
     if (visibleLevels.length && state.cols.raw) {
       const lastLvl = visibleLevels[visibleLevels.length - 1];
       const srcNodes = nodes.filter(n => n.level === lastLvl);
       const rawEls = new Map();
-      $("rawList").querySelectorAll(".raw-row").forEach(row => rawEls.set(row.dataset.spanId, row));
+      const visibleIds = [];
+      $("rawList").querySelectorAll(".raw-row").forEach(row => {
+        rawEls.set(row.dataset.spanId, row);
+        visibleIds.push(row.dataset.spanId);
+      });
+      const allSpans = state.currentDoc?.spans || [];
+      const l3Anchors = resolveL3AnchorMap(nodes, visibleIds, allSpans);
 
       for (const sn of srcNodes) {
         const pEl = stage.querySelector(`[data-node-id="${CSS.escape(sn.node_id)}"]`);
@@ -923,39 +993,56 @@
         const x1 = pr.right - stageRect.left;
         const y1 = pr.top - stageRect.top + pr.height / 2;
 
-        const mappedRows = Array.from(new Set((sn.span_refs || []).map(r => r.split("#")[0])))
-          .map(sid => rawEls.get(sid))
-          .filter(Boolean);
-        if (!mappedRows.length) continue;
+        // Find anchor span_id (if sn is L3 use l3Anchors, else first descendant L3 anchor)
+        let anchorSid = l3Anchors.get(sn.node_id);
+        if (!anchorSid) {
+          const firstRef = (sn.span_refs || []).map(r => r.split("#")[0]).find(sid => rawEls.has(sid));
+          anchorSid = firstRef || null;
+        }
+        const targetRow = anchorSid ? rawEls.get(anchorSid) : null;
+        if (!targetRow) continue;
 
-        // Connect cleanly to midpoint of mapped raw span block (and first/last if active)
-        const rects = mappedRows.map(el => el.getBoundingClientRect());
-        const minY = Math.min(...rects.map(r => r.top)) - stageRect.top;
-        const maxY = Math.max(...rects.map(r => r.bottom)) - stageRect.top;
-        const x2 = rects[0].left - stageRect.left;
-        const yMid = (minY + maxY) / 2;
+        const tr = targetRow.getBoundingClientRect();
+        const x2 = tr.left - stageRect.left;
+        const y2 = tr.top - stageRect.top + Math.min(tr.height / 2, 18);
         const dx = Math.max(18, (x2 - x1) * 0.45);
         const isAct = lineageSet ? lineageSet.has(sn.node_id) : false;
         const cls = "edge-path" + (lineageSet ? (isAct ? " active" : " dim") : "");
-        paths.push(`<path class="${cls}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${yMid.toFixed(1)}, ${x2.toFixed(1)} ${yMid.toFixed(1)}" />`);
+        paths.push(`<path class="${cls}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${y2.toFixed(1)}, ${x2.toFixed(1)} ${y2.toFixed(1)}" />`);
       }
     }
     svg.innerHTML = paths.join("");
+  }
+
+  function spanGroup(kind) {
+    if (kind === "user") return "u";
+    if (kind === "assistant" || kind === "reasoning") return "a";
+    return "t";
   }
 
   function renderRawList() {
     const doc = state.currentDoc;
     if (!doc) return;
     const spans = doc.spans || [];
-    $("count_raw").textContent = spans.length;
+    const nodes = doc.hierarchy?.nodes || [];
 
-    const selNode = (doc.hierarchy?.nodes || []).find(n => n.node_id === state.selectedNodeId);
+    // Build span_id -> owning L3 node_id for alternating gray region coloring
+    const spanToL3 = new Map();
+    for (const n of nodes.filter(x => x.level === 3)) {
+      for (const r of (n.span_refs || [])) {
+        const sid = r.split("#")[0];
+        if (!spanToL3.has(sid)) spanToL3.set(sid, n.node_id);
+      }
+    }
+
+    const selNode = nodes.find(n => n.node_id === state.selectedNodeId);
     const linkedSet = new Set((selNode?.span_refs || []).map(r => r.split("#")[0]));
     const q = state.rawSearch.trim().toLowerCase();
 
     const filtered = spans.filter(s => {
-      if (state.rawFilter === "error" && s.status !== "error") return false;
-      if (state.rawFilter !== "all" && state.rawFilter !== "error" && s.kind !== state.rawFilter) return false;
+      const grp = spanGroup(s.kind);
+      if (!state.rawGroups[grp]) return false;
+      if (state.rawGroups.err && s.status !== "error") return false;
       if (q) {
         const hay = `${s.span_id} ${s.name} ${s.summary || ""} ${JSON.stringify(s.input || "")} ${JSON.stringify(s.output || "")}`.toLowerCase();
         if (!hay.includes(q)) return false;
@@ -963,30 +1050,51 @@
       return true;
     });
 
+    $("count_raw").textContent = `${filtered.length}/${spans.length}`;
+
     if (!filtered.length) {
-      $("rawList").innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);">无匹配 Span</div>`;
+      $("rawList").innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);">当前筛选条件下无匹配 Span（可点击上方 T Tool 开启工具调用）</div>`;
       return;
     }
 
     let lastTurn = null;
+    let prevOwner = null;
+    let regionParity = 0;
+    const maxU = Math.max(1, state.depths.u || 2);
+    const maxA = Math.max(1, state.depths.a || 2);
+    const maxT = Math.max(1, state.depths.t || 3);
+
     $("rawList").innerHTML = filtered.map(s => {
       const alpha = calcHeatAlpha(s.duration_ms, spans);
       const isAct = state.selectedSpanId === s.span_id;
       const isLinked = linkedSet.has(s.span_id);
       const turnHdr = s.turn_index !== lastTurn ? `<div class="raw-turn-sep">Turn ${s.turn_index}</div>` : "";
       lastTurn = s.turn_index;
+
+      const owner = spanToL3.get(s.span_id) || s.span_id;
+      if (prevOwner !== null && owner !== prevOwner) regionParity = 1 - regionParity;
+      prevOwner = owner;
+
+      const grp = spanGroup(s.kind);
       const ops = s.atomic_ops || [];
       let bodyHtml = "";
-      if (ops.length > 3) {
-        bodyHtml = `<div class="raw-atomic-lines">${ops.slice(0, 2).map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}<div class="raw-atomic-line" style="color:var(--text-muted);">… +${ops.length - 2} ops</div></div>`;
-      } else if (ops.length > 1) {
-        bodyHtml = `<div class="raw-atomic-lines">${ops.map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}</div>`;
+      if (grp === "t" && ops.length > 1) {
+        if (ops.length > maxT) {
+          const showCnt = Math.max(1, maxT - 1);
+          bodyHtml = `<div class="raw-atomic-lines">${ops.slice(0, showCnt).map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}<div class="raw-atomic-line" style="color:var(--text-muted);">… +${ops.length - showCnt} ops</div></div>`;
+        } else {
+          bodyHtml = `<div class="raw-atomic-lines">${ops.map(op => `<div class="raw-atomic-line" title="${escHtml(op.command)}"><span class="raw-atomic-verb">${escHtml(op.verb)}</span>${escHtml(op.command)}</div>`).join("")}</div>`;
+        }
       } else {
-        bodyHtml = `<div class="raw-summary" title="${escHtml(s.summary || s.name)}">${escHtml(s.summary || s.name)}</div>`;
+        const clamp = grp === "u" ? maxU : (grp === "a" ? maxA : maxT);
+        const fullTxt = grp === "u"
+          ? (typeof s.input === "string" ? s.input : (s.summary || s.name))
+          : (grp === "a" ? (typeof s.output === "string" ? s.output : (s.summary || s.name)) : (s.summary || s.name));
+        bodyHtml = `<div class="raw-summary" style="-webkit-line-clamp:${clamp};" title="${escHtml(fullTxt.slice(0, 300))}">${escHtml(fullTxt.slice(0, 400))}</div>`;
       }
       return `
         ${turnHdr}
-        <div class="raw-row ${isAct ? "active" : ""} ${isLinked && !isAct ? "linked" : ""}" data-span-id="${escHtml(s.span_id)}">
+        <div class="raw-row region-${regionParity} ${isAct ? "active" : ""} ${isLinked && !isAct ? "linked" : ""}" data-span-id="${escHtml(s.span_id)}">
           <div class="dur-heat-bar" style="width:3px;--heat-alpha:${alpha};"></div>
           <span class="raw-seq">#${s.seq}</span>
           <span class="raw-kind kind-${escHtml(s.kind)}">${escHtml(s.kind)}</span>
@@ -1000,7 +1108,6 @@
     $("rawList").querySelectorAll(".raw-row").forEach(row => {
       row.addEventListener("click", () => {
         state.selectedSpanId = row.dataset.spanId;
-        $("inspectorDrawer").classList.remove("hidden");
         renderRawList();
         renderInspector();
       });
@@ -1009,10 +1116,13 @@
 
   function renderInspector() {
     const doc = state.currentDoc;
-    if (!doc) return;
-    const sp = (doc.spans || []).find(s => s.span_id === state.selectedSpanId) || (doc.spans || [])[0];
+    if (!doc || !state.selectedSpanId) {
+      $("inspTitle").textContent = "未选择 Span";
+      $("inspBody").innerHTML = `<div style="color:var(--text-muted);padding:24px 12px;text-align:center;">点击左侧任意原始 Span 查看详细输入、输出与原子命令</div>`;
+      return;
+    }
+    const sp = (doc.spans || []).find(s => s.span_id === state.selectedSpanId);
     if (!sp) return;
-    state.selectedSpanId = sp.span_id;
     $("inspTitle").textContent = `${sp.span_id} · ${sp.name} (Turn ${sp.turn_index})`;
     const body = $("inspBody");
     if (state.showRawJson) {
@@ -1054,11 +1164,28 @@
   function focusRawSpan(spanId) {
     state.selectedSpanId = spanId;
     if (!state.cols.raw) { state.cols.raw = true; applyColumnVisibility(); }
-    $("inspectorDrawer").classList.remove("hidden");
+    if (!state.cols.inspector) { state.cols.inspector = true; applyColumnVisibility(); }
+    // Ensure the span's group is visible if user jumped to a tool span
+    const sp = (state.currentDoc?.spans || []).find(s => s.span_id === spanId);
+    if (sp && !state.rawGroups[spanGroup(sp.kind)]) {
+      state.rawGroups[spanGroup(sp.kind)] = true;
+      syncFilterChips();
+    }
     renderRawList();
     renderInspector();
+    if (state.currentDoc) {
+      const nodes = state.currentDoc.hierarchy?.nodes || [];
+      layoutRightToLeft(nodes);
+      requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
+    }
     const row = $("rawList").querySelector(`[data-span-id="${CSS.escape(spanId)}"]`);
     if (row) row.scrollIntoView({ behavior: "smooth", block: "center", inline: "nearest" });
+  }
+
+  function syncFilterChips() {
+    document.querySelectorAll(".filter-chip[data-group]").forEach(c => {
+      c.classList.toggle("active", !!state.rawGroups[c.dataset.group]);
+    });
   }
 
   function renderWorkspace() {
@@ -1071,6 +1198,11 @@
       renderHeaderAndTimeline();
       return;
     }
+    // If trace has no User/Agent spans (e.g. tool-only export), auto-enable T so it's not empty
+    const spans = state.currentDoc?.spans || [];
+    const hasUA = spans.some(s => s.kind === "user" || s.kind === "assistant" || s.kind === "reasoning");
+    state.rawGroups = { u: true, a: true, t: !hasUA, err: false };
+    syncFilterChips();
     applyColumnVisibility();
     renderHeaderAndTimeline();
     renderSemanticAndRaw(false);
@@ -1103,10 +1235,10 @@
     });
   });
 
-  // Column header click-to-collapse (directly on column header!)
+  // Column header click-to-collapse (ignore clicks on buttons/inputs/labels inside header)
   document.querySelectorAll("[data-toggle-col]").forEach(hdr => {
     hdr.addEventListener("click", (e) => {
-      if (e.target.closest("button")) return;
+      if (e.target.closest("button, input, label")) return;
       const k = hdr.dataset.toggleCol;
       state.cols[k] = !state.cols[k];
       applyColumnVisibility();
@@ -1120,11 +1252,6 @@
     });
   });
 
-  $("btnToggleInspector").addEventListener("click", () => {
-    $("inspectorDrawer").classList.toggle("hidden");
-    if (!$("inspectorDrawer").classList.contains("hidden")) renderInspector();
-  });
-  $("btnCloseInspector").addEventListener("click", () => $("inspectorDrawer").classList.add("hidden"));
   $("btnSidebar").addEventListener("click", () => $("sidebar").classList.toggle("collapsed"));
   $("btnExpandAll").addEventListener("click", () => {
     if (!state.currentDoc) return;
@@ -1134,24 +1261,31 @@
     renderHeaderAndTimeline();
     renderSemanticAndRaw(true);
   });
-  $("rawSearch").addEventListener("input", (e) => {
-    state.rawSearch = e.target.value;
+
+  function refreshRawAndAlign() {
     renderRawList();
     if (state.currentDoc) {
       const nodes = state.currentDoc.hierarchy?.nodes || [];
       layoutRightToLeft(nodes);
       requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
     }
-  });
-  document.querySelectorAll(".filter-chip").forEach(chip => {
+  }
+
+  $("rawSearch").addEventListener("input", (e) => { state.rawSearch = e.target.value; refreshRawAndAlign(); });
+  document.querySelectorAll(".filter-chip[data-group]").forEach(chip => {
     chip.addEventListener("click", () => {
-      state.rawFilter = chip.dataset.kind;
-      document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("active", c === chip));
-      renderRawList();
-      if (state.currentDoc) {
-        const nodes = state.currentDoc.hierarchy?.nodes || [];
-        layoutRightToLeft(nodes);
-        requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
+      const g = chip.dataset.group;
+      state.rawGroups[g] = !state.rawGroups[g];
+      syncFilterChips();
+      refreshRawAndAlign();
+    });
+  });
+  [["depthU", "u"], ["depthA", "a"], ["depthT", "t"]].forEach(([id, key]) => {
+    $(id).addEventListener("input", (e) => {
+      const v = parseInt(e.target.value, 10);
+      if (!Number.isNaN(v) && v >= 1 && v <= 10) {
+        state.depths[key] = v;
+        refreshRawAndAlign();
       }
     });
   });
