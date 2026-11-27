@@ -7,34 +7,16 @@
       "overlay": "examples/overlays/cpelide_perf.json"
     },
     {
-      "source": "/home/hyjack/.codex/sessions/2026/10/10/rollout-2026-10-10T11-07-55-01a11e74-d646-7840-88bf-aa0bca32da3c_01a123c8-0c1f-7901-94eb-0c35b0616d48.jsonl",
-      "harness": "codex",
-      "title": "CPElide 最小复现排障（HCC 断言定位）",
-      "scenario": "fault_reproduction"
-    },
-    {
       "source": "/home/hyjack/.codex/sessions/2026/10/26/rollout-2026-10-26T10-26-18-01a17606-69ff-7590-bbde-4c4d339bce85_01a17607-b2ad-7822-8168-79350df8d664.jsonl",
       "harness": "codex",
-      "title": "Web3 智能合约前端集成环境搭建",
-      "scenario": "general"
+      "scenario": "general",
+      "overlay": "examples/overlays/web3_setup.json"
     },
     {
       "source": "/home/hyjack/.codex/sessions/2026/11/23/rollout-2026-11-23T01-58-26-01a20468-cae9-7e31-99ba-7e01579f918d.jsonl",
       "harness": "codex",
-      "title": "Skills 文档集合上游关系与清理重构",
-      "scenario": "general"
-    },
-    {
-      "source": "/home/hyjack/.codex/sessions/2026/11/23/rollout-2026-11-23T02-51-24-01a20468-cae9-7e31-99ba-7e01579f918d_01a20499-4977-73b3-9e29-2dd211878440.jsonl",
-      "harness": "codex",
-      "title": "AscendC Skills 压缩合并与索引重构",
-      "scenario": "general"
-    },
-    {
-      "source": "/home/hyjack/.codex/sessions/2026/10/28/rollout-2026-10-28T16-47-22-01a181b1-4bdf-7d83-81ad-54f7c86c4779.jsonl",
-      "harness": "codex",
-      "title": "PyTorch 多后端算子自动选择机制探索",
-      "scenario": "performance_optimization"
+      "scenario": "general",
+      "overlay": "examples/overlays/skills_upstream.json"
     }
   ]
 }
