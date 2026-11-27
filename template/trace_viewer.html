@@ -178,7 +178,8 @@
   .canvas-col.collapsed-col .col-body,
   .canvas-col.collapsed-col .col-resizer,
   .canvas-col.collapsed-col .col-count,
-  .canvas-col.collapsed-col .depth-controls { display: none !important; }
+  .canvas-col.collapsed-col .depth-controls,
+  .canvas-col.collapsed-col .action-btn { display: none !important; }
   .canvas-col.collapsed-col .col-header {
     border-bottom: none; border-right: none; padding: 10px 0; writing-mode: vertical-rl; text-orientation: mixed;
     background: transparent; position: sticky; top: 10px; gap: 6px;
@@ -1271,6 +1272,23 @@
     });
   });
 
+  // Clicking anywhere on a collapsed vertical strip restores the column
+  document.querySelectorAll(".canvas-col").forEach(col => {
+    col.addEventListener("click", (e) => {
+      if (!col.classList.contains("collapsed-col")) return;
+      if (e.target.closest("[data-toggle-col]")) return; // handled by header listener
+      const k = col.dataset.col;
+      state.cols[k] = true;
+      applyColumnVisibility();
+      if (state.currentDoc) {
+        const nodes = state.currentDoc.hierarchy?.nodes || [];
+        requestAnimationFrame(() => {
+          layoutRightToLeft(nodes);
+          drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId));
+        });
+      }
+    });
+  });
   // Column header click-to-collapse (ignore clicks on buttons/inputs/labels inside header)
   document.querySelectorAll("[data-toggle-col]").forEach(hdr => {
     hdr.addEventListener("click", (e) => {
