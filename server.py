@@ -205,9 +205,9 @@ class Handler(SimpleHTTPRequestHandler):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Serve Agent Trace Viz on port 2333.")
+    parser = argparse.ArgumentParser(description="Serve Agent Trace Viz on port 23333.")
     parser.add_argument("--host", default="0.0.0.0")
-    parser.add_argument("--port", type=int, default=2333)
+    parser.add_argument("--port", type=int, default=23333)
     args = parser.parse_args()
     STORE.mkdir(exist_ok=True)
     server = ThreadingHTTPServer((args.host, args.port), Handler)

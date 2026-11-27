@@ -66,8 +66,8 @@ description: Standardize Agent traces, perform 10x multi-level semantic compress
    ```bash
    python3 scripts/build_report.py --trace <raw.jsonl> --overlay overlay.json --scenario fault_reproduction --out-json .trace/TRACE_demo/aggregated/trace.json --out-html /tmp/preview.html
    ```
-3. **启动远程查看服务（2333 端口）**：
+3. **启动远程查看服务（23333 端口）**：
    ```bash
-   python3 server.py --port 2333
+   python3 server.py --port 23333
    ```
-   打开 `http://<host>:2333` 即可在统一画布中查看全部 `.trace/` 与示例 Trace。
+   打开 `http://<host>:23333` 即可在统一画布中查看全部 `.trace/` 与示例 Trace。

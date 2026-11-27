@@ -2,13 +2,13 @@
 
 Agent Trace Viz 将长上下文 Agent 会话转化为可交互的多级语义画布，同时完整保留原始 Trace 供下钻排查。仓库根目录提供可直接给 Agent 使用的 [SKILL.md](SKILL.md)。
 
-## 启动服务（2333 端口）
+## 启动服务（23333 端口）
 
 ```bash
-python3 server.py --port 2333
+python3 server.py --port 23333
 ```
 
-浏览器访问 `http://localhost:2333`（支持远程访问 `0.0.0.0:2333`）。服务会自动扫描 `.trace/` 目录并暴露 `GET /api/traces` 与 `GET /api/trace?id=...`。
+浏览器访问 `http://localhost:23333`（支持远程访问 `0.0.0.0:23333`）。服务会自动扫描 `.trace/` 目录并暴露 `GET /api/traces` 与 `GET /api/trace?id=...`。
 
 ## Trace 存储规范（`.trace/`）
 

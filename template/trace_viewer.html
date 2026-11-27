@@ -160,48 +160,52 @@
     position: absolute; top: 0; left: 0; pointer-events: none; z-index: 2; overflow: visible;
   }
   .edge-path { fill: none; stroke: #CBD5E1; stroke-width: 1.35; transition: stroke 0.14s, opacity 0.14s; }
-  .edge-path.dim { opacity: 0.14; }
+  .edge-path.dim { opacity: 0.36; }
   .edge-path.active { stroke: #2563EB; stroke-width: 2.1; opacity: 0.96; }
 
   /* Resizable Column Wrapper */
   .canvas-col {
     position: relative; flex: 0 0 auto; display: flex; flex-direction: column; z-index: 3;
-    margin-right: 36px;
+    padding-right: 16px; margin-right: 20px;
   }
-  .canvas-col.is-raw, .canvas-col.is-inspector { margin-right: 14px; }
-  .canvas-col.hidden-full { display: none; }
-  .canvas-col.collapsed-mid {
-    width: 28px !important; margin-right: 18px;
-    background: rgba(241, 245, 249, 0.72); border: 1px dashed var(--border-strong); border-radius: 7px;
+  .canvas-col.is-raw, .canvas-col.is-inspector { padding-right: 12px; margin-right: 6px; }
+  .canvas-col.collapsed-col {
+    width: 30px !important; padding-right: 0; margin-right: 16px;
+    background: rgba(241, 245, 249, 0.82); border: 1px dashed var(--border-strong); border-radius: 7px;
     align-items: center; cursor: pointer;
   }
-  .canvas-col.collapsed-mid .col-body,
-  .canvas-col.collapsed-mid .col-resizer,
-  .canvas-col.collapsed-mid .col-count { display: none; }
-  .canvas-col.collapsed-mid .col-header {
+  .canvas-col.collapsed-col .col-body,
+  .canvas-col.collapsed-col .col-resizer,
+  .canvas-col.collapsed-col .col-count { display: none; }
+  .canvas-col.collapsed-col .col-header {
     border-bottom: none; padding: 10px 0; writing-mode: vertical-rl; text-orientation: mixed;
-    background: transparent; position: sticky; top: 10px;
+    background: transparent; position: sticky; top: 10px; gap: 6px;
   }
+  .canvas-col.collapsed-col .col-tri { transform: rotate(-90deg); }
 
   .col-header {
     position: sticky; top: 0; z-index: 12;
-    background: rgba(248, 250, 252, 0.95); backdrop-filter: blur(6px);
-    padding: 4px 2px 7px 2px; margin-bottom: 8px;
+    background: rgba(248, 250, 252, 0.96); backdrop-filter: blur(6px);
+    padding: 4px 4px 7px 2px; margin-bottom: 8px;
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid var(--border); cursor: pointer; user-select: none;
   }
+  .col-header:hover .col-title { color: var(--accent); }
+  .col-head-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
+  .col-tri { font-size: 9px; color: var(--text-muted); transition: transform 0.14s; flex-shrink: 0; }
   .col-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; white-space: nowrap; }
   .col-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 0 6px; border-radius: 99px; }
 
+  /* Visible Column Boundary + Resizer */
   .col-resizer {
-    position: absolute; top: 0; right: -8px; width: 10px; bottom: 0;
+    position: absolute; top: 0; right: 0; width: 12px; bottom: 0;
     cursor: col-resize; z-index: 20;
   }
   .col-resizer::after {
-    content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px;
-    background: transparent; transition: background 0.12s;
+    content: ""; position: absolute; top: 0; bottom: 0; left: 5px; width: 1.5px;
+    background: #CBD5E1; transition: background 0.12s, width 0.12s;
   }
-  .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
+  .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); width: 2.5px; }
 
   .col-body { position: relative; width: 100%; }
 
@@ -217,8 +221,14 @@
   .node-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
   .node-card.selected { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16); }
   .node-card.lineage { border-color: #93C5FD; background: #FAFCFF; }
-  .node-card.dim { opacity: 0.34; }
+  .node-card.dim { opacity: 0.76; }
   .node-card.expanded { z-index: 6; box-shadow: var(--shadow-md); justify-content: flex-start; padding-top: 8px; padding-bottom: 9px; }
+
+  .l1-preview {
+    margin-top: 4px; font-size: 11px; line-height: 1.38; color: var(--text-secondary);
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  }
+  .node-card.expanded .l1-preview { display: none; }
 
   .dur-heat-bar {
     position: absolute; right: 0; top: 0; bottom: 0; width: 4px;
@@ -362,14 +372,6 @@
       <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
-    <div class="col-toggles" id="colToggles" title="开关各列显示（隐藏中间列时保留连线通道）">
-      <button class="col-toggle-btn on" data-col="l1">L1 阶段</button>
-      <button class="col-toggle-btn on" data-col="l2">L2 任务</button>
-      <button class="col-toggle-btn on" data-col="l3">L3 意图</button>
-      <button class="col-toggle-btn on" data-col="raw">原始 Trace</button>
-      <button class="col-toggle-btn on" data-col="inspector">详情</button>
-    </div>
-
     <button class="action-btn" id="btnExpandAll">展开详情</button>
   </header>
 
@@ -399,27 +401,27 @@
       <div class="canvas-stage" id="canvasStage">
         <svg class="svg-edges" id="svgEdges"></svg>
 
-        <section class="canvas-col" id="col_l1" data-col="l1" style="width:250px;">
-          <div class="col-header"><span class="col-title" id="title_l1">阶段 (L1)</span><span class="col-count" id="count_l1">0</span></div>
+        <section class="canvas-col" id="col_l1" data-col="l1" style="width:270px;">
+          <div class="col-header" data-toggle-col="l1" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l1">阶段 (L1)</span></div><span class="col-count" id="count_l1">0</span></div>
           <div class="col-body" id="body_l1"></div>
           <div class="col-resizer" data-resize="l1"></div>
         </section>
 
-        <section class="canvas-col" id="col_l2" data-col="l2" style="width:260px;">
-          <div class="col-header"><span class="col-title" id="title_l2">任务 (L2)</span><span class="col-count" id="count_l2">0</span></div>
+        <section class="canvas-col" id="col_l2" data-col="l2" style="width:255px;">
+          <div class="col-header" data-toggle-col="l2" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l2">任务 (L2)</span></div><span class="col-count" id="count_l2">0</span></div>
           <div class="col-body" id="body_l2"></div>
           <div class="col-resizer" data-resize="l2"></div>
         </section>
 
-        <section class="canvas-col" id="col_l3" data-col="l3" style="width:270px;">
-          <div class="col-header"><span class="col-title" id="title_l3">意图 (L3)</span><span class="col-count" id="count_l3">0</span></div>
+        <section class="canvas-col" id="col_l3" data-col="l3" style="width:265px;">
+          <div class="col-header" data-toggle-col="l3" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l3">意图 (L3)</span></div><span class="col-count" id="count_l3">0</span></div>
           <div class="col-body" id="body_l3"></div>
           <div class="col-resizer" data-resize="l3"></div>
         </section>
 
-        <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:450px;">
-          <div class="col-header"><span class="col-title">原始 Trace</span><span class="col-count" id="count_raw">0</span></div>
-          <div class="col-body">
+        <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:50vw;">
+          <div class="col-header" data-toggle-col="raw" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">原始 Trace</span></div><span class="col-count" id="count_raw">0</span></div>
+          <div class="col-body" id="body_raw">
             <div class="raw-panel">
               <div class="raw-toolbar">
                 <input type="text" class="raw-search" id="rawSearch" placeholder="搜索命令、输出..." />
@@ -437,8 +439,8 @@
           <div class="col-resizer" data-resize="raw"></div>
         </section>
 
-        <section class="canvas-col is-inspector" id="col_inspector" data-col="inspector" style="width:400px;">
-          <div class="col-header"><span class="col-title">Span 详情</span><button class="action-btn" id="btnRawJsonToggle" style="padding:1px 6px;font-size:10px;">Raw JSON</button></div>
+        <section class="canvas-col is-inspector" id="col_inspector" data-col="inspector" style="width:50vw;">
+          <div class="col-header" data-toggle-col="inspector" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">Span 详情</span></div><button class="action-btn" id="btnRawJsonToggle" style="padding:1px 6px;font-size:10px;">Raw JSON</button></div>
           <div class="col-body">
             <div class="inspector-panel">
               <div class="inspector-head"><strong id="inspTitle" style="font-size:12px;">选择一个 Span</strong></div>
@@ -676,23 +678,9 @@
 
   function applyColumnVisibility() {
     const order = ["l1", "l2", "l3", "raw", "inspector"];
-    // Determine leftmost visible semantic col so hiding leftmost hides completely, hiding interior collapses to narrow bridge
-    const firstOnIdx = order.findIndex(k => state.cols[k]);
-    const lastOnIdx = order.length - 1 - [...order].reverse().findIndex(k => state.cols[k]);
-    order.forEach((k, idx) => {
+    order.forEach((k) => {
       const el = $(`col_${k}`);
-      const isOn = state.cols[k];
-      el.classList.remove("hidden-full", "collapsed-mid");
-      if (!isOn) {
-        if (idx > firstOnIdx && idx < lastOnIdx && ["l1", "l2", "l3"].includes(k)) {
-          el.classList.add("collapsed-mid");
-        } else {
-          el.classList.add("hidden-full");
-        }
-      }
-    });
-    $("colToggles").querySelectorAll(".col-toggle-btn").forEach(btn => {
-      btn.classList.toggle("on", !!state.cols[btn.dataset.col]);
+      el.classList.toggle("collapsed-col", !state.cols[k]);
     });
   }
 
@@ -717,6 +705,10 @@
     }).join("");
     const extra = (n.span_refs || []).length > 5 ? `<span style="font-size:9.5px;color:var(--text-muted);">+${n.span_refs.length - 5}</span>` : "";
 
+    const l1Preview = (n.level === 1 && (n.summary || n.outcome))
+      ? `<div class="l1-preview">${escHtml(n.summary || n.outcome)}</div>`
+      : "";
+
     return `
       <div class="node-card ${isExp ? "expanded" : ""} ${isSel ? "selected" : ""} ${isLin && !isSel ? "lineage" : ""} ${isDim ? "dim" : ""}"
            data-node-id="${escHtml(n.node_id)}" style="--cat-color:${catColor};--heat-alpha:${alpha};">
@@ -727,6 +719,7 @@
           <span class="node-title" title="${escHtml(n.title)}">${escHtml(n.title)}</span>
           <div class="node-right-meta">${actorBadge}${splitBadge}${errBadge}<span class="node-dur-text">${fmtDur(n.duration_ms)}</span></div>
         </div>
+        ${l1Preview}
         <div class="node-detail">
           <div class="detail-summary">${escHtml(n.summary || "")}</div>
           ${bulletsHtml}${outcomeHtml}${metricsHtml}
@@ -764,16 +757,12 @@
           return;
         }
         const nid = card.dataset.nodeId;
-        if (e.target.closest(".node-chevron")) {
-          if (state.expandedNodes.has(nid)) state.expandedNodes.delete(nid);
-          else state.expandedNodes.add(nid);
-          renderSemanticAndRaw(true);
-          return;
-        }
-        if (state.selectedNodeId === nid) {
-          if (state.expandedNodes.has(nid)) state.expandedNodes.delete(nid);
-          else state.expandedNodes.add(nid);
+        // Direct expand/collapse on click + gentle lineage focus (no 2-click gate!)
+        if (state.expandedNodes.has(nid)) {
+          state.expandedNodes.delete(nid);
+          if (state.selectedNodeId === nid) state.selectedNodeId = null;
         } else {
+          state.expandedNodes.add(nid);
           state.selectedNodeId = nid;
           const node = nodes.find(x => x.node_id === nid);
           if (node && node.span_refs && node.span_refs.length) {
@@ -785,6 +774,7 @@
       });
     });
 
+    // Render Raw Trace FIRST so bottom-up / right-to-left alignment can measure visible raw rows!
     renderRawList();
     renderInspector();
     layoutRightToLeft(nodes);
@@ -797,26 +787,50 @@
     });
   }
 
+  function measureVisibleRawRows() {
+    const rawBody = $("body_raw");
+    const map = new Map();
+    if (!rawBody || !state.cols.raw) return map;
+    const baseTop = rawBody.getBoundingClientRect().top;
+    rawBody.querySelectorAll(".raw-row").forEach(row => {
+      const r = row.getBoundingClientRect();
+      map.set(row.dataset.spanId, { top: r.top - baseTop, height: r.height });
+    });
+    return map;
+  }
+
   function layoutRightToLeft(nodes) {
     const GAP = 7;
     const GROUP_GAP = 10;
     const pos = new Map();
+    const rawPosMap = measureVisibleRawRows();
 
-    // Lay out from finest (L3) -> L2 -> L1 (right-to-left)
+    // 1. Lay out L3 aligned to its currently visible mapped Raw Trace rows (dynamic even when filtered!)
     const l3 = nodes.filter(n => n.level === 3);
-    let y = 0, prevP = null;
+    let cursor3 = 0, prevP = null;
     for (const n of l3) {
       const el = document.querySelector(`[data-node-id="${CSS.escape(n.node_id)}"]`);
       if (!el) continue;
-      if (prevP !== null && n.parent_id !== prevP) y += GROUP_GAP;
-      el.style.top = `${y}px`;
+      if (prevP !== null && n.parent_id !== prevP) cursor3 += GROUP_GAP;
       const h = el.offsetHeight || 42;
-      pos.set(n.node_id, { top: y, height: h });
-      y += h + GAP;
+      const matchedRaw = (n.span_refs || [])
+        .map(r => rawPosMap.get(r.split("#")[0]))
+        .filter(Boolean);
+      let desired = cursor3;
+      if (matchedRaw.length) {
+        const minR = Math.min(...matchedRaw.map(x => x.top));
+        const maxR = Math.max(...matchedRaw.map(x => x.top + x.height));
+        desired = (minR + maxR) / 2 - h / 2;
+      }
+      const top = Math.max(cursor3, Math.round(desired));
+      el.style.top = `${top}px`;
+      pos.set(n.node_id, { top, height: h });
+      cursor3 = top + h + GAP;
       prevP = n.parent_id;
     }
-    let maxH = y;
+    let maxH = cursor3;
 
+    // 2. Lay out L2 aligned to L3, then L1 aligned to L2
     for (const lvl of [2, 1]) {
       const list = nodes.filter(n => n.level === lvl);
       let cursor = 0;
@@ -838,9 +852,11 @@
       }
       if (cursor > maxH) maxH = cursor;
     }
+    const rawH = $("body_raw") ? $("body_raw").offsetHeight : 0;
+    const finalH = Math.max(maxH + 24, rawH + 24, 240);
     for (const k of ["l1", "l2", "l3"]) {
       const b = $(`body_${k}`);
-      if (b) b.style.height = `${Math.max(maxH + 24, 240)}px`;
+      if (b) b.style.height = `${finalH}px`;
     }
   }
 
@@ -856,7 +872,7 @@
     const visibleLevels = [1, 2, 3].filter(lvl => state.cols[`l${lvl}`]);
     const paths = [];
 
-    // Connect each adjacent pair of visible semantic levels (e.g. L1->L2, L2->L3, or L1->L3 if L2 collapsed!)
+    // 1. Connect visible semantic columns (L1->L2, L2->L3, or L1->L3 across collapsed middle col)
     for (let i = 0; i < visibleLevels.length - 1; i++) {
       const srcLvl = visibleLevels[i];
       const dstLvl = visibleLevels[i + 1];
@@ -868,7 +884,6 @@
         const x1 = pr.right - stageRect.left;
         const y1 = pr.top - stageRect.top + pr.height / 2;
 
-        // Collect descendants at dstLvl
         let targets = (sn.children_ids || []).map(id => byId.get(id)).filter(Boolean);
         while (targets.length && targets[0].level < dstLvl) {
           targets = targets.flatMap(t => (t.children_ids || []).map(id => byId.get(id)).filter(Boolean));
@@ -885,6 +900,38 @@
           if (lineageSet) cls += (lineageSet.has(sn.node_id) && lineageSet.has(tn.node_id)) ? " active" : " dim";
           paths.push(`<path class="${cls}" d="${d}" />`);
         }
+      }
+    }
+
+    // 2. Connect rightmost visible semantic column -> Raw Trace rows (dynamic after filtering!)
+    if (visibleLevels.length && state.cols.raw) {
+      const lastLvl = visibleLevels[visibleLevels.length - 1];
+      const srcNodes = nodes.filter(n => n.level === lastLvl);
+      const rawEls = new Map();
+      $("rawList").querySelectorAll(".raw-row").forEach(row => rawEls.set(row.dataset.spanId, row));
+
+      for (const sn of srcNodes) {
+        const pEl = stage.querySelector(`[data-node-id="${CSS.escape(sn.node_id)}"]`);
+        if (!pEl) continue;
+        const pr = pEl.getBoundingClientRect();
+        const x1 = pr.right - stageRect.left;
+        const y1 = pr.top - stageRect.top + pr.height / 2;
+
+        const mappedRows = Array.from(new Set((sn.span_refs || []).map(r => r.split("#")[0])))
+          .map(sid => rawEls.get(sid))
+          .filter(Boolean);
+        if (!mappedRows.length) continue;
+
+        // Connect cleanly to midpoint of mapped raw span block (and first/last if active)
+        const rects = mappedRows.map(el => el.getBoundingClientRect());
+        const minY = Math.min(...rects.map(r => r.top)) - stageRect.top;
+        const maxY = Math.max(...rects.map(r => r.bottom)) - stageRect.top;
+        const x2 = rects[0].left - stageRect.left;
+        const yMid = (minY + maxY) / 2;
+        const dx = Math.max(18, (x2 - x1) * 0.45);
+        const isAct = lineageSet ? lineageSet.has(sn.node_id) : false;
+        const cls = "edge-path" + (lineageSet ? (isAct ? " active" : " dim") : "");
+        paths.push(`<path class="${cls}" d="M ${x1.toFixed(1)} ${y1.toFixed(1)} C ${(x1 + dx).toFixed(1)} ${y1.toFixed(1)}, ${(x2 - dx).toFixed(1)} ${yMid.toFixed(1)}, ${x2.toFixed(1)} ${yMid.toFixed(1)}" />`);
       }
     }
     svg.innerHTML = paths.join("");
@@ -1044,27 +1091,19 @@
     });
   });
 
-  // Column visibility toggles & click collapsed-mid to restore
-  $("colToggles").querySelectorAll(".col-toggle-btn").forEach(btn => {
-    btn.addEventListener("click", () => {
-      const k = btn.dataset.col;
+  // Column header click-to-collapse (directly on column header!)
+  document.querySelectorAll("[data-toggle-col]").forEach(hdr => {
+    hdr.addEventListener("click", (e) => {
+      if (e.target.closest("button")) return;
+      const k = hdr.dataset.toggleCol;
       state.cols[k] = !state.cols[k];
       applyColumnVisibility();
       if (state.currentDoc) {
         const nodes = state.currentDoc.hierarchy?.nodes || [];
-        requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
-      }
-    });
-  });
-  ["l1", "l2", "l3"].forEach(k => {
-    $(`col_${k}`).addEventListener("click", (e) => {
-      if ($(`col_${k}`).classList.contains("collapsed-mid")) {
-        state.cols[k] = true;
-        applyColumnVisibility();
-        if (state.currentDoc) {
-          const nodes = state.currentDoc.hierarchy?.nodes || [];
-          requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
-        }
+        requestAnimationFrame(() => {
+          layoutRightToLeft(nodes);
+          drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId));
+        });
       }
     });
   });
@@ -1078,12 +1117,25 @@
     renderHeaderAndTimeline();
     renderSemanticAndRaw(true);
   });
-  $("rawSearch").addEventListener("input", (e) => { state.rawSearch = e.target.value; renderRawList(); });
+  $("rawSearch").addEventListener("input", (e) => {
+    state.rawSearch = e.target.value;
+    renderRawList();
+    if (state.currentDoc) {
+      const nodes = state.currentDoc.hierarchy?.nodes || [];
+      layoutRightToLeft(nodes);
+      requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
+    }
+  });
   document.querySelectorAll(".filter-chip").forEach(chip => {
     chip.addEventListener("click", () => {
       state.rawFilter = chip.dataset.kind;
       document.querySelectorAll(".filter-chip").forEach(c => c.classList.toggle("active", c === chip));
       renderRawList();
+      if (state.currentDoc) {
+        const nodes = state.currentDoc.hierarchy?.nodes || [];
+        layoutRightToLeft(nodes);
+        requestAnimationFrame(() => drawEdges(nodes, getLineageSet(nodes, state.selectedNodeId)));
+      }
     });
   });
   $("btnRawJsonToggle").addEventListener("click", () => {
