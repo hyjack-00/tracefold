@@ -194,18 +194,24 @@
   .canvas-col.collapsed-col .col-tri { transform: rotate(-90deg); }
 
   .col-header {
-    position: sticky; top: 0; z-index: 12;
+    position: sticky; top: 0; z-index: 12; height: 37px; box-sizing: border-box;
     background: rgba(248, 250, 252, 0.96); backdrop-filter: blur(6px);
-    padding: 5px 8px 7px 4px; margin-bottom: 8px;
+    padding: 0 8px 0 4px; margin-bottom: 8px;
     display: flex; align-items: center; justify-content: space-between; gap: 6px;
     border-bottom: 1px solid var(--border);
     cursor: pointer; user-select: none;
   }
-  /* Extend the header rule across the inter-column gap so it reads as one line. */
+  /* The header is a floating strip: extend its background and rule across the
+     inter-column gap so the rule reads as one continuous line. */
+  .canvas-col:not(.is-inspector):not(.collapsed-col) > .col-header::before {
+    content: ""; position: absolute; left: 100%; top: 0; width: 26px; height: 100%;
+    background: rgba(248, 250, 252, 0.96); pointer-events: none;
+  }
   .canvas-col:not(.is-inspector):not(.collapsed-col) > .col-header::after {
     content: ""; position: absolute; left: 100%; bottom: 0; height: 1px;
     width: 26px; background: var(--border); pointer-events: none;
   }
+  .canvas-col.is-raw:not(.collapsed-col) > .col-header::before,
   .canvas-col.is-raw:not(.collapsed-col) > .col-header::after { width: 14px; }
   .col-header:hover .col-title { color: var(--accent); }
   .col-head-left { display: flex; align-items: center; gap: 5px; min-width: 0; }
@@ -213,16 +219,17 @@
   .col-title { font-size: 11px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.02em; white-space: nowrap; }
   .col-count { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-muted); background: var(--bg-surface); border: 1px solid var(--border); padding: 0 6px; border-radius: 99px; }
 
-  /* Resizer line sits at the midpoint of the 26px gap (raw uses a 14px gap). */
+  /* Header-only resize handle, centered in the gap. No line is drawn down the
+     body, so it never mixes with the semantic connector paths. */
   .col-resizer {
-    position: absolute; top: 0; right: -18px; width: 10px; bottom: 0;
+    position: absolute; top: 0; right: -18px; width: 10px; height: 37px;
     cursor: col-resize; z-index: 20;
   }
   .canvas-col.is-raw .col-resizer { right: -12px; }
   .canvas-col.is-inspector .col-resizer { right: -5px; }
   .col-resizer::after {
-    content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 2px;
-    background: #E2E8F0; transition: background 0.12s, width 0.12s;
+    content: ""; position: absolute; top: 0; bottom: 0; left: 4px; width: 1px;
+    background: var(--border-strong); transition: background 0.12s, width 0.12s;
   }
   .col-resizer:hover::after, .col-resizer.dragging::after { background: var(--accent); }
 
@@ -400,10 +407,36 @@
   }
   .snapshot-banner button:hover { background: #E2E8F0; }
 
+  /* Global loading splash + inline raw-trace loading state */
+  .loading-overlay {
+    position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center;
+    background: rgba(248, 250, 252, 0.72); backdrop-filter: blur(3px);
+  }
+  .loading-card {
+    display: flex; flex-direction: column; align-items: center; gap: 12px;
+    padding: 22px 30px; border: 1px solid var(--border); border-radius: 12px;
+    background: var(--bg-surface); box-shadow: 0 18px 40px rgba(15, 23, 42, 0.12);
+    color: var(--text-secondary); font-size: 12px;
+  }
+  .spinner {
+    width: 26px; height: 26px; border-radius: 50%;
+    border: 2.5px solid #E2E8F0; border-top-color: var(--accent);
+    animation: spin 0.8s linear infinite;
+  }
+  .spinner.sm { width: 15px; height: 15px; border-width: 2px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .raw-loading {
+    display: flex; align-items: center; justify-content: center; gap: 9px;
+    padding: 36px 12px; color: var(--text-muted); font-size: 11.5px;
+  }
+
   .hidden { display: none !important; }
 </style>
 </head>
 <body>
+<div class="loading-overlay" id="loadingOverlay">
+  <div class="loading-card"><div class="spinner"></div><div id="loadingText">正在加载 Trace…</div></div>
+</div>
 <div class="app">
   <header class="topbar">
     <button class="sidebar-toggle" id="btnSidebar" title="切换左侧 Trace 列表">☰</button>
@@ -458,21 +491,18 @@
         <svg class="svg-edges" id="svgEdges"></svg>
 
         <section class="canvas-col" id="col_l1" data-col="l1" style="width:288px;">
-          <div class="col-header" data-toggle-col="l1" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l1">阶段 (L1)</span></div><span class="col-count" id="count_l1">0</span></div>
+          <div class="col-header" data-toggle-col="l1" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l1">阶段 (L1)</span></div><span class="col-count" id="count_l1">0</span><div class="col-resizer" data-resize="l1"></div></div>
           <div class="col-body" id="body_l1"></div>
-          <div class="col-resizer" data-resize="l1"></div>
         </section>
 
         <section class="canvas-col" id="col_l2" data-col="l2" style="width:250px;">
-          <div class="col-header" data-toggle-col="l2" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l2">任务 (L2)</span></div><span class="col-count" id="count_l2">0</span></div>
+          <div class="col-header" data-toggle-col="l2" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l2">任务 (L2)</span></div><span class="col-count" id="count_l2">0</span><div class="col-resizer" data-resize="l2"></div></div>
           <div class="col-body" id="body_l2"></div>
-          <div class="col-resizer" data-resize="l2"></div>
         </section>
 
         <section class="canvas-col" id="col_l3" data-col="l3" style="width:305px;">
-          <div class="col-header" data-toggle-col="l3" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l3">意图 (L3)</span></div><span class="col-count" id="count_l3">0</span></div>
+          <div class="col-header" data-toggle-col="l3" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l3">意图 (L3)</span></div><span class="col-count" id="count_l3">0</span><div class="col-resizer" data-resize="l3"></div></div>
           <div class="col-body" id="body_l3"></div>
-          <div class="col-resizer" data-resize="l3"></div>
         </section>
 
         <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:33vw;">
@@ -483,6 +513,7 @@
               <label class="depth-chip depth-a">A:<input type="number" id="depthA" min="1" max="10" value="2" /></label>
               <label class="depth-chip depth-t">T:<input type="number" id="depthT" min="1" max="10" value="3" /></label>
             </div>
+            <div class="col-resizer" data-resize="raw"></div>
           </div>
           <div class="col-body" id="body_raw">
             <div class="raw-panel">
@@ -496,13 +527,13 @@
               <div id="rawList"></div>
             </div>
           </div>
-          <div class="col-resizer" data-resize="raw"></div>
         </section>
 
         <section class="canvas-col is-inspector" id="col_inspector" data-col="inspector" style="width:33vw;">
           <div class="col-header" data-toggle-col="inspector" title="点击折叠/展开此列">
             <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">Span 详情</span></div>
             <button class="action-btn" id="btnRawJsonToggle" style="padding:1px 6px;font-size:10px;">Raw JSON</button>
+            <div class="col-resizer" data-resize="inspector"></div>
           </div>
           <div class="col-body">
             <div class="inspector-panel">
@@ -512,7 +543,6 @@
               </div>
             </div>
           </div>
-          <div class="col-resizer" data-resize="inspector"></div>
         </section>
       </div>
     </main>
@@ -572,9 +602,29 @@ __TRACE_PAYLOADS__
     selectedSpanId: null,
     renderNodes: null,
     showRawJson: false,
+    loadToken: 0,
+    docCache: new Map(),
+    rawLoading: false,
+    rawError: "",
+    toolsLoading: false,
+    toolsError: "",
   };
 
   const $ = (id) => document.getElementById(id);
+
+  function showLoading(text) {
+    $("loadingText").textContent = text || "正在加载…";
+    $("loadingOverlay").classList.remove("hidden");
+  }
+  function hideLoading() {
+    $("loadingOverlay").classList.add("hidden");
+  }
+  function showEmptyState(message) {
+    $("errorStage").classList.remove("hidden");
+    $("canvasStage").classList.add("hidden");
+    $("errorTitle").textContent = "暂无 Trace";
+    $("errorDetail").textContent = message || "请将 TRACE_* 目录放入 .trace/，然后刷新页面。";
+  }
 
   function fmtDur(ms) {
     if (!ms || ms <= 0) return "<0.1s";
@@ -686,6 +736,68 @@ __TRACE_PAYLOADS__
     if ((state.inventory.examples || []).length) state.openFolders.add("examples");
   }
 
+  async function fetchTraceLayer(tid, layer) {
+    const res = await fetch(`/api/trace?layer=${encodeURIComponent(layer)}&id=${encodeURIComponent(tid)}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || `加载 ${layer} 失败`);
+    return data;
+  }
+
+  function applyToolDetails(spans, tools) {
+    if (!tools) return;
+    for (const sp of spans || []) {
+      if (tools[sp.span_id]) Object.assign(sp, tools[sp.span_id]);
+    }
+  }
+
+  async function loadRawLayer(tid, token) {
+    const cache = state.docCache.get(tid);
+    if (!cache || cache.rawLoaded) { state.rawLoading = false; return; }
+    try {
+      const data = await fetchTraceLayer(tid, "raw");
+      if (token !== state.loadToken || state.activeId !== tid) return;
+      cache.spans = data.spans || [];
+      cache.span_count = data.span_count ?? cache.spans.length;
+      applyToolDetails(cache.spans, cache.tools);
+      cache.rawLoaded = true;
+      state.rawLoading = false;
+      state.rawError = "";
+      if (state.currentDoc && state.activeId === tid) {
+        state.currentDoc.spans = cache.spans;
+        state.currentDoc.span_count = cache.span_count;
+        renderHeaderAndTimeline();
+        renderSemanticAndRaw(true);
+      }
+    } catch (err) {
+      if (token !== state.loadToken || state.activeId !== tid) return;
+      state.rawLoading = false;
+      state.rawError = String(err);
+      renderRawList();
+    }
+  }
+
+  async function ensureToolsLoaded() {
+    const tid = state.activeId;
+    const cache = state.docCache.get(tid);
+    if (!cache || cache.toolsLoaded) return true;
+    if (state.toolsLoading) return false;
+    state.toolsLoading = true;
+    state.toolsError = "";
+    try {
+      const data = await fetchTraceLayer(tid, "tools");
+      cache.tools = data.tools || {};
+      cache.toolsLoaded = true;
+      if (state.activeId !== tid || !state.currentDoc) return true;
+      applyToolDetails(state.currentDoc.spans, cache.tools);
+      return true;
+    } catch (err) {
+      state.toolsError = String(err);
+      return false;
+    } finally {
+      state.toolsLoading = false;
+    }
+  }
+
   async function selectTraceById(tid) {
     state.activeId = tid;
     state.selectedNodeId = null;
@@ -694,9 +806,12 @@ __TRACE_PAYLOADS__
     state.selectedSpanId = null;
     state.renderNodes = null;
     state.loadError = null;
+    state.rawError = "";
+    state.toolsError = "";
     renderSidebar();
 
     if (!isServiceMode) {
+      state.rawLoading = false;
       if (embeddedPayloads.has(tid)) {
         try {
           let doc = embeddedDocCache.get(tid);
@@ -720,23 +835,43 @@ __TRACE_PAYLOADS__
       }
       if (embeddedErrors[tid]) state.loadError = embeddedErrors[tid];
       renderWorkspace();
+      hideLoading();
       return;
     }
 
+    const token = ++state.loadToken;
+    let cache = state.docCache.get(tid);
+    if (!cache || !cache.semanticLoaded) showLoading("正在加载语义层…");
     try {
-      const res = await fetch(`/api/trace?id=${encodeURIComponent(tid)}`);
-      const data = await res.json();
-      if (!data.ok) {
-        state.currentDoc = null;
-        state.loadError = data.error || "未知解析错误";
-      } else {
-        state.currentDoc = data.trace;
+      if (!cache || !cache.semanticLoaded) {
+        const data = await fetchTraceLayer(tid, "semantic");
+        if (token !== state.loadToken) return;
+        cache = cache || {};
+        cache.meta = data.trace?.meta || {};
+        cache.hierarchy = data.trace?.hierarchy || { depth: 3, nodes: [] };
+        cache.span_count = data.trace?.span_count ?? 0;
+        cache.spans = cache.spans || [];
+        cache.semanticLoaded = true;
+        state.docCache.set(tid, cache);
       }
+      if (token !== state.loadToken) return;
+      state.currentDoc = {
+        meta: cache.meta,
+        hierarchy: cache.hierarchy,
+        spans: cache.spans || [],
+        span_count: cache.span_count ?? (cache.spans || []).length,
+      };
+      state.rawLoading = !cache.rawLoaded;
+      hideLoading();
+      renderWorkspace();
+      if (!cache.rawLoaded) loadRawLayer(tid, token);
     } catch (err) {
+      if (token !== state.loadToken) return;
       state.currentDoc = null;
       state.loadError = String(err);
+      hideLoading();
+      renderWorkspace();
     }
-    renderWorkspace();
   }
 
   function renderHeaderAndTimeline() {
@@ -757,7 +892,7 @@ __TRACE_PAYLOADS__
     $("hdrModel").textContent = m.model || "模型未知";
     $("statModel").textContent = m.model || "-";
     $("statDuration").textContent = fmtDur(activeDur);
-    $("statCounts").textContent = `${(doc.spans || []).length}`;
+    $("statCounts").textContent = `${doc.span_count ?? (doc.spans || []).length}`;
     $("statTokens").textContent = fmtTokens(m.usage?.total_tokens);
     const hasCost = m.usage?.cost_usd !== null && m.usage?.cost_usd !== undefined;
     $("costDivider").classList.toggle("hidden", !hasCost);
@@ -1153,6 +1288,17 @@ __TRACE_PAYLOADS__
     const spans = doc.spans || [];
     const nodes = state.renderNodes || doc.hierarchy?.nodes || [];
 
+    if (state.rawLoading) {
+      $("count_raw").textContent = "加载中";
+      $("rawList").innerHTML = `<div class="raw-loading"><span class="spinner sm"></span><span>原始 Trace 加载中…</span></div>`;
+      return;
+    }
+    if (state.rawError) {
+      $("count_raw").textContent = "加载失败";
+      $("rawList").innerHTML = `<div class="raw-loading" style="color:var(--error-accent);">原始 Trace 加载失败：${escHtml(state.rawError)}</div>`;
+      return;
+    }
+
     // Build span_id -> owning L3 node_id for alternating gray region coloring
     const spanToL3 = new Map();
     for (const n of nodes.filter(x => x.level === 3)) {
@@ -1190,8 +1336,11 @@ __TRACE_PAYLOADS__
     const maxU = Math.max(1, state.depths.u || 2);
     const maxA = Math.max(1, state.depths.a || 2);
     const maxT = Math.max(1, state.depths.t || 3);
+    const toolsErrorHtml = state.toolsError
+      ? `<div class="raw-loading" style="color:var(--error-accent);padding:12px;">工具调用加载失败：${escHtml(state.toolsError)}</div>`
+      : "";
 
-    $("rawList").innerHTML = filtered.map(s => {
+    $("rawList").innerHTML = toolsErrorHtml + filtered.map(s => {
       const alpha = calcHeatAlpha(s.duration_ms, spans);
       const isAct = state.selectedSpanId === s.span_id;
       const isLinked = linkedSet.has(s.span_id);
@@ -1288,12 +1437,23 @@ __TRACE_PAYLOADS__
     });
   }
 
-  function focusRawSpan(spanId) {
+  async function focusRawSpan(spanId) {
+    const tid = state.activeId;
     state.selectedSpanId = spanId;
     if (!state.cols.raw) { state.cols.raw = true; applyColumnVisibility(); }
     if (!state.cols.inspector) { state.cols.inspector = true; applyColumnVisibility(); }
+    let sp = (state.currentDoc?.spans || []).find(s => s.span_id === spanId);
+    if (isServiceMode && sp && sp.kind === "tool") {
+      const cache = state.docCache.get(tid);
+      if (cache && !cache.toolsLoaded) {
+        showLoading("正在加载工具调用…");
+        const ok = await ensureToolsLoaded();
+        if (state.activeId === tid) hideLoading();
+        if (!ok || state.activeId !== tid) return;
+        sp = (state.currentDoc?.spans || []).find(s => s.span_id === spanId);
+      }
+    }
     // Ensure the span's group is visible if user jumped to a tool span
-    const sp = (state.currentDoc?.spans || []).find(s => s.span_id === spanId);
     if (sp && !state.rawGroups[spanGroup(sp.kind)]) {
       state.rawGroups[spanGroup(sp.kind)] = true;
       syncFilterChips();
@@ -1325,10 +1485,9 @@ __TRACE_PAYLOADS__
       renderHeaderAndTimeline();
       return;
     }
-    // If trace has no User/Agent spans (e.g. tool-only export), auto-enable T so it's not empty
-    const spans = state.currentDoc?.spans || [];
-    const hasUA = spans.some(s => s.kind === "user" || s.kind === "assistant" || s.kind === "reasoning");
-    state.rawGroups = { u: true, a: true, t: !hasUA, err: false };
+    // Tool calls are always hidden by default; their payload is a separate
+    // package and is only requested when the user enables T.
+    state.rawGroups = { u: true, a: true, t: false, err: false };
     syncFilterChips();
     applyColumnVisibility();
     renderHeaderAndTimeline();
@@ -1383,7 +1542,7 @@ __TRACE_PAYLOADS__
   // Column header click-to-collapse (ignore clicks on buttons/inputs/labels inside header)
   document.querySelectorAll("[data-toggle-col]").forEach(hdr => {
     hdr.addEventListener("click", (e) => {
-      if (e.target.closest("button, input, label")) return;
+      if (e.target.closest("button, input, label, .col-resizer")) return;
       const k = hdr.dataset.toggleCol;
       state.cols[k] = !state.cols[k];
       applyColumnVisibility();
@@ -1418,8 +1577,23 @@ __TRACE_PAYLOADS__
 
   $("rawSearch").addEventListener("input", (e) => { state.rawSearch = e.target.value; refreshRawAndAlign(); });
   document.querySelectorAll(".filter-chip[data-group]").forEach(chip => {
-    chip.addEventListener("click", () => {
+    chip.addEventListener("click", async () => {
       const g = chip.dataset.group;
+      if (g === "t" && !state.rawGroups.t && isServiceMode) {
+        const tid = state.activeId;
+        const cache = state.docCache.get(tid);
+        if (cache && !cache.toolsLoaded) {
+          showLoading("正在加载工具调用…");
+          const ok = await ensureToolsLoaded();
+          if (state.activeId === tid) hideLoading();
+          if (!ok) {
+            state.rawGroups.t = false;
+            syncFilterChips();
+            renderRawList();
+            return;
+          }
+        }
+      }
       state.rawGroups[g] = !state.rawGroups[g];
       syncFilterChips();
       refreshRawAndAlign();
@@ -1448,33 +1622,47 @@ __TRACE_PAYLOADS__
   });
 
   async function init() {
-    if (isServiceMode) {
-      const res = await fetch("/api/traces");
-      state.inventory = await res.json();
-    } else if (embeddedInventory) {
-      state.inventory = embeddedInventory;
-    } else {
-      state.inventory = {
-        root_traces: [],
-        folders: [],
-        examples: (embedded.traces || []).map((doc, idx) => ({
-          id: `example:${idx}`,
-          name: doc.meta?.trace_id || `trace_${idx}`,
-          title: doc.meta?.title || `Trace ${idx + 1}`,
-          harness: doc.meta?.harness || "generic",
-          scenario: doc.meta?.scenario || "general",
-          span_count: (doc.spans || []).length,
-          duration_ms: doc.meta?.duration_ms || 0,
-          status: "ok",
-        })),
-      };
+    showLoading("正在加载 Trace 列表…");
+    try {
+      if (isServiceMode) {
+        const res = await fetch("/api/traces");
+        if (!res.ok) throw new Error(`inventory HTTP ${res.status}`);
+        state.inventory = await res.json();
+      } else if (embeddedInventory) {
+        state.inventory = embeddedInventory;
+      } else {
+        state.inventory = {
+          root_traces: [],
+          folders: [],
+          examples: (embedded.traces || []).map((doc, idx) => ({
+            id: `example:${idx}`,
+            name: doc.meta?.trace_id || `trace_${idx}`,
+            title: doc.meta?.title || `Trace ${idx + 1}`,
+            harness: doc.meta?.harness || "generic",
+            model: doc.meta?.model || "",
+            scenario: doc.meta?.scenario || "general",
+            span_count: (doc.spans || []).length,
+            duration_ms: doc.meta?.duration_ms || 0,
+            status: "ok",
+          })),
+        };
+      }
+    } catch (err) {
+      hideLoading();
+      showEmptyState(`Trace 列表加载失败：${err}`);
+      return;
     }
     openAllFolders();
     renderSidebar();
     const first = state.inventory.examples[0]
       || state.inventory.root_traces[0]
       || (state.inventory.folders[0]?.traces[0]);
-    if (first) await selectTraceById(first.id);
+    if (first) {
+      await selectTraceById(first.id);
+    } else {
+      hideLoading();
+      showEmptyState("没有发现 Trace。请把 TRACE_* 目录放进 .trace/ 后刷新。");
+    }
   }
 
   // The page itself is fully offline-capable; if the service is reachable and has

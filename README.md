@@ -8,14 +8,15 @@ Agent Trace Viz 将长上下文 Agent 会话转化为可交互的多级语义画
 python3 server.py --port 23333
 ```
 
-默认使用**离线快照模式**：服务启动时把 `.trace/` 中当前全部 Trace（含内置示例）内嵌进自包含的 `report.html`，浏览器访问 `http://localhost:23333` 后即使断网或关闭服务也能继续点击浏览。后台默认每 2 秒扫描一次 `.trace/`，Agent 完成新 Trace 分析并写入 `aggregated/` 后会自动重建快照；已打开的页面会提示「重新载入」。快照响应默认 gzip 压缩（约 7.6MB → 1.6MB）并带 ETag，重复打开走 304；前端按 trace 拆成独立 payload，首屏只解析 inventory，点击某条 Trace 时才解析对应数据块。
+默认使用**按需加载模式**：页面只先取 Trace 列表（inventory），点击某条 Trace 时才加载它的语义层级（meta + hierarchy）；原始 Span 随后在后台加载；工具调用单独一个包，只有打开 `T Tool` 时才请求。内置示例也走同一套 API，不会预先塞进页面。
 
-- `--live`：退回旧的实时 API 模式（每次点击向后端取数据）。
-- `--refresh-interval 0`：关闭后台扫描，仅在页面请求或手动刷新时重建。
-- `POST /api/refresh`：立即重建快照（Agent 分析完成后可主动调用）。
-- `GET /api/snapshot`：查看当前快照的 Trace 数量与生成时间。
+- `--snapshot`：可选的离线快照模式，把当时全部 Trace 内嵌进 `report.html`（gzip + ETag + 按 trace 拆 payload），适合断网查看。
+- `--refresh-interval 0`：仅快照模式，关闭后台扫描。
+- `POST /api/refresh`：仅快照模式，立即重建。
+- `GET /api/trace?id=...&layer=semantic|raw|tools|full`：分层取数；`full` 用于兼容完整 AgentTraceDocument。
+- `GET /api/snapshot`：仅快照模式返回快照信息。
 
-浏览器支持远程访问 `0.0.0.0:23333`。服务仍暴露 `GET /api/traces` 与 `GET /api/trace?id=...` 供调试和 Agent 使用。
+浏览器支持远程访问 `0.0.0.0:23333`。
 
 ## Trace 存储规范（`.trace/`）
 

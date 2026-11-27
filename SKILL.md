@@ -202,6 +202,6 @@ L1 阶段1·查看与定位
    ```bash
    python3 server.py --port 23333
    ```
-   打开 `http://<host>:23333` 即可在统一画布中查看全部 `.trace/` 与示例 Trace。默认**离线快照模式**会把当时全部 Trace 内嵌进 `report.html`，页面加载后断网也能继续点击；已打开的页面检测到新快照时会提示重新载入。
-   - 需要立即可见时：`curl -X POST http://<host>:23333/api/refresh`。
-   - 需要旧的实时 API 模式时：`python3 server.py --live`。
+   打开 `http://<host>:23333` 后，页面先加载 Trace 列表；点击某条 Trace 时才请求语义层（meta + hierarchy），原始 Span 随后在后台加载，工具调用只有打开 `T Tool` 时才单独请求。内置示例同样按需加载。
+   - 需要断网查看时：`python3 server.py --snapshot`（生成内嵌 `report.html`）。
+   - 快照模式需要立即重建时：`curl -X POST http://<host>:23333/api/refresh`。

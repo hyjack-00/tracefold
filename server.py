@@ -1,21 +1,23 @@
 #!/usr/bin/env python3
 """Agent Trace Viz local HTTP service (port 23333).
 
-Two viewer modes:
+Default mode is **lazy**:
 
-- **snapshot** (default): builds a self-contained ``report.html`` that embeds
-  every trace currently present in ``.trace/`` (plus the bundled examples), so
-  the viewer keeps working offline after a single page load. A background
-  watcher rebuilds the snapshot as soon as the Agent writes a new/updated
-  trace; ``POST /api/refresh`` forces an immediate rebuild.
-- **live** (``--live``): legacy API-backed viewer that fetches each trace on
-  demand from ``/api/trace``.
+- the shell page loads the trace inventory only;
+- clicking a trace fetches ``layer=semantic`` (meta + hierarchy) first;
+- ``layer=raw`` (lightweight spans) is fetched in the background;
+- tool input/output/atomic ops are a separate ``layer=tools`` package, requested
+  only when the user opens the T (tool) filter.
 
-The JSON API stays available in both modes:
-  - GET  /api/traces             -> inventory (grouped folders + root traces + examples)
-  - GET  /api/trace?id=<rel>     -> load a specific trace bundle
-  - GET  /api/snapshot           -> snapshot metadata (generated_at, counts)
-  - POST /api/refresh            -> rebuild the embedded snapshot now
+``--snapshot`` is an optional offline mode that embeds every trace in a
+self-contained ``report.html`` (split per-trace payloads), with a background
+watcher and ``POST /api/refresh``.
+
+API:
+  - GET  /api/traces                          -> inventory
+  - GET  /api/trace?id=<id>&layer=semantic|raw|tools|full
+  - GET  /api/snapshot                        -> snapshot metadata (snapshot mode)
+  - POST /api/refresh                         -> rebuild snapshot (snapshot mode)
 """
 from __future__ import annotations
 
@@ -212,6 +214,76 @@ def load_trace_by_id(
         f"• raw/ 中未找到可直接解析的 .jsonl 会话日志\n\n"
         f"目录内容预览:\n  - " + "\n  - ".join(contents or ["(空目录)"])
     )
+
+
+SPAN_BASE_FIELDS = (
+    "span_id",
+    "parent_span_id",
+    "seq",
+    "turn_index",
+    "kind",
+    "openinference_kind",
+    "name",
+    "started_at",
+    "ended_at",
+    "duration_ms",
+    "offset_ms",
+    "status",
+    "summary",
+)
+
+
+def _base_span(span: Dict[str, Any]) -> Dict[str, Any]:
+    item = {k: span.get(k) for k in SPAN_BASE_FIELDS}
+    # Tool payloads (command/output/atomic ops) are a separate package. User
+    # and assistant messages stay in the base raw layer so the inspector works
+    # before the tool package is requested.
+    if span.get("kind") != "tool":
+        item["input"] = span.get("input")
+        item["output"] = span.get("output")
+    return item
+
+
+def load_trace_layer(
+    trace_id: str,
+    layer: str = "full",
+    store_dir: Optional[Path] = None,
+    examples_bundle: Optional[Path] = None,
+) -> Dict[str, Any]:
+    """Return one layer of a trace for on-demand loading.
+
+    - semantic: meta + hierarchy (small, first paint)
+    - raw: lightweight spans; tool calls are stubs
+    - tools: tool input/output/atomic_ops keyed by span_id
+    - full: the original AgentTraceDocument (API compatibility)
+    """
+    doc = load_trace_by_id(trace_id, store_dir=store_dir, examples_bundle=examples_bundle)
+    if layer == "full":
+        return doc
+    spans = doc.get("spans") or []
+    if layer == "semantic":
+        return {
+            "meta": doc.get("meta") or {},
+            "hierarchy": doc.get("hierarchy") or {},
+            "span_count": len(spans),
+            "spans": [],
+        }
+    if layer == "raw":
+        return {
+            "span_count": len(spans),
+            "spans": [_base_span(sp) for sp in spans],
+        }
+    if layer == "tools":
+        tools: Dict[str, Any] = {}
+        for sp in spans:
+            if sp.get("kind") == "tool":
+                tools[sp["span_id"]] = {
+                    "input": sp.get("input"),
+                    "output": sp.get("output"),
+                    "atomic_ops": sp.get("atomic_ops") or [],
+                }
+        return {"tool_count": len(tools), "tools": tools}
+    raise ValueError(f"未知的 layer: {layer}")
 
 
 def _iter_inventory_items(inventory: Dict[str, Any]) -> List[Dict[str, Any]]:
@@ -425,7 +497,7 @@ class SnapshotStore:
 
 class Handler(SimpleHTTPRequestHandler):
     snapshot_store: Optional[SnapshotStore] = None
-    live_mode = False
+    snapshot_mode = False
 
     def __init__(self, *args, directory=None, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -506,29 +578,34 @@ class Handler(SimpleHTTPRequestHandler):
         if parsed.path == "/api/trace":
             qs = parse_qs(parsed.query)
             tid = (qs.get("id") or [""])[0]
+            layer = (qs.get("layer") or ["full"])[0]
             try:
-                doc = load_trace_by_id(tid)
-                self._send_json(200, {"ok": True, "trace": doc})
+                data = load_trace_layer(tid, layer)
+                if layer in ("raw", "tools"):
+                    response = {"ok": True, "layer": layer, **data}
+                else:
+                    response = {"ok": True, "layer": layer, "trace": data}
+                self._send_json(200, response)
             except Exception as exc:
-                self._send_json(200, {"ok": False, "id": tid, "error": str(exc)})
+                self._send_json(200, {"ok": False, "id": tid, "layer": layer, "error": str(exc)})
             return
         if parsed.path == "/api/snapshot":
             store = self.snapshot_store
             stats = store.stats if store else {}
-            self._send_json(200, {"ok": bool(store), **stats})
+            self._send_json(200, {"ok": bool(store), "mode": "snapshot" if store else "lazy", **stats})
             return
         if parsed.path in ("/", "/index.html"):
-            if self.live_mode:
+            if self.snapshot_mode:
+                self._serve_snapshot()
+            else:
                 html = VIEWER_TEMPLATE.read_text(encoding="utf-8")
-                # Live service mode: empty embedded bundle signals frontend to load from /api/traces
+                # Lazy service mode: inventory + per-trace layers come from the API.
                 html = html.replace(
                     "__TRACE_DATA_JSON__",
                     json.dumps({"mode": "service", "traces": []}),
                 )
                 html = html.replace("__TRACE_PAYLOADS__", "")
                 self._send_html(html)
-            else:
-                self._serve_snapshot()
             return
         super().do_GET()
 
@@ -553,9 +630,9 @@ def main() -> None:
     parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=23333)
     parser.add_argument(
-        "--live",
+        "--snapshot",
         action="store_true",
-        help="Serve the legacy API-backed viewer instead of the embedded snapshot.",
+        help="Serve a prebuilt embedded snapshot instead of the default lazy API viewer.",
     )
     parser.add_argument(
         "--snapshot-out",
@@ -566,16 +643,16 @@ def main() -> None:
         "--refresh-interval",
         type=float,
         default=2.0,
-        help="Seconds between .trace scans; 0 disables background refresh.",
+        help="Snapshot mode: seconds between .trace scans; 0 disables background refresh.",
     )
     args = parser.parse_args()
 
     STORE.mkdir(exist_ok=True)
-    store = SnapshotStore(output_html=Path(args.snapshot_out).resolve())
-    Handler.snapshot_store = store
-    Handler.live_mode = args.live
-
-    if not args.live:
+    store: Optional[SnapshotStore] = None
+    if args.snapshot:
+        store = SnapshotStore(output_html=Path(args.snapshot_out).resolve())
+        Handler.snapshot_store = store
+        Handler.snapshot_mode = True
         stats = store.ensure(force=True)
         print(
             f"[snapshot] embedded {stats['trace_count']} trace(s), "
@@ -590,17 +667,23 @@ def main() -> None:
                 name="snapshot-watcher",
             ).start()
             print(f"[snapshot] watching .trace/ every {args.refresh_interval:g}s", flush=True)
+    else:
+        Handler.snapshot_store = None
+        Handler.snapshot_mode = False
 
     server = ThreadingHTTPServer((args.host, args.port), Handler)
     print(f"Agent Trace Viz service listening on http://{args.host}:{args.port}", flush=True)
-    if not args.live:
-        print("Offline snapshot: GET /  |  Force refresh: POST /api/refresh", flush=True)
+    if args.snapshot:
+        print("Embedded snapshot: GET /  |  Force refresh: POST /api/refresh", flush=True)
+    else:
+        print("Lazy mode: GET / (inventory + semantic/raw/tools layers)", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
         pass
     finally:
-        store.stop()
+        if store is not None:
+            store.stop()
         server.server_close()
 
 

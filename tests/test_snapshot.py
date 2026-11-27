@@ -149,6 +149,43 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(bundle["traces"][broken_idx]["meta"]["title"], "broken")
         self.assertEqual(bundle["traces"][broken_idx]["spans"], [])
 
+    def test_trace_layers_split_semantic_raw_and_tools(self) -> None:
+        doc = make_doc("layers", "Layers")
+        doc["spans"][0]["input"] = "hello"
+        doc["spans"].append({
+            "span_id": "sp_0001",
+            "seq": 1,
+            "turn_index": 1,
+            "kind": "tool",
+            "name": "exec",
+            "duration_ms": 10.0,
+            "offset_ms": 0.0,
+            "status": "ok",
+            "summary": "run test",
+            "input": "pytest -q",
+            "output": "2 passed",
+            "atomic_ops": [{"op_id": "sp_0001#op0", "verb": "pytest", "target": "tests", "category": "verify", "command": "pytest -q", "estimated_duration_ms": 10.0}],
+        })
+        write_trace(self.store, "TRACE_layers", doc)
+
+        semantic = server.load_trace_layer("store:TRACE_layers", "semantic", self.store, self.examples)
+        self.assertEqual(semantic["span_count"], 2)
+        self.assertEqual(semantic["spans"], [])
+        self.assertEqual(semantic["meta"]["title"], "Layers")
+
+        raw = server.load_trace_layer("store:TRACE_layers", "raw", self.store, self.examples)
+        raw_tool = next(s for s in raw["spans"] if s["kind"] == "tool")
+        raw_user = next(s for s in raw["spans"] if s["kind"] == "user")
+        self.assertNotIn("input", raw_tool)
+        self.assertNotIn("atomic_ops", raw_tool)
+        self.assertIn("input", raw_user)
+        self.assertEqual(raw_user["input"], doc["spans"][0]["input"])
+
+        tools = server.load_trace_layer("store:TRACE_layers", "tools", self.store, self.examples)
+        self.assertEqual(tools["tool_count"], 1)
+        self.assertEqual(tools["tools"]["sp_0001"]["output"], "2 passed")
+        self.assertEqual(len(tools["tools"]["sp_0001"]["atomic_ops"]), 1)
+
     def test_snapshot_store_rebuilds_when_store_changes(self) -> None:
         write_trace(self.store, "TRACE_alpha", make_doc("alpha", "Alpha"))
         output = self.tmp / "out" / "report.html"
