@@ -186,8 +186,8 @@ def _extract_atomic_units(spans: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return units
 
 
-def _merge_consecutive_intents(units: List[Dict[str, Any]], max_group_size: int = 6) -> List[List[Dict[str, Any]]]:
-    """Group adjacent units with same actor & category into leaf Intent clusters."""
+def _merge_consecutive_intents(units: List[Dict[str, Any]], max_group_size: int = 12) -> List[List[Dict[str, Any]]]:
+    """Group adjacent units with same actor & category into leaf Intent clusters (~8-12 ops per intent)."""
     if not units:
         return []
     groups: List[List[Dict[str, Any]]] = []
@@ -198,7 +198,6 @@ def _merge_consecutive_intents(units: List[Dict[str, Any]], max_group_size: int 
             u["actor"] == prev["actor"]
             and u["actor"] != "user"  # Keep user turns distinct!
             and u["category"] == prev["category"]
-            and u["turn_index"] == prev["turn_index"]
             and len(cur) < max_group_size
         )
         if same_bucket:
@@ -237,11 +236,14 @@ def build_baseline_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
     if not units:
         return {"depth": depth, "level_labels": level_labels, "nodes": []}
 
-    leaf_groups = _merge_consecutive_intents(units)
+    # Target ~10 spans per leaf intent (capped by 10x rule) so 80-100 spans -> ~8-10 L3, 250 spans -> ~20-25 L3
+    leaf_groups = _merge_consecutive_intents(units, max_group_size=12)
+    target_leaves = max(3, min(LEVEL_MAX_COUNTS[depth], math.ceil(len(spans) / 10)))
+    if len(leaf_groups) > target_leaves * 2:
+        leaf_groups = _chunk_items(units, target_leaves, max_per_group=max(12, math.ceil(len(units) / target_leaves)))
     # Enforce leaf cap
     leaf_cap = LEVEL_MAX_COUNTS[depth]
     if len(leaf_groups) > leaf_cap:
-        # Re-chunk flat units to obey cap
         leaf_groups = _chunk_items(units, leaf_cap, max_per_group=max(6, math.ceil(len(units) / leaf_cap)))
 
     # Build leaf nodes (level = depth)
@@ -284,8 +286,11 @@ def build_baseline_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
     for lvl in range(depth - 1, 0, -1):
         children = all_levels[lvl + 1]
         max_nodes = LEVEL_MAX_COUNTS[lvl]
-        # Aim for crisp human-readable counts: L1 <= 8, L2 <= 28
-        desired_max = 7 if lvl == 1 else min(max_nodes, max(3, math.ceil(len(children) / 4)))
+        # Calibrated ratio: ~2-3 L3 per L2, ~2-3 L2 per L1 (so ~80 spans -> 1-2 L1, ~250 spans -> 3-5 L1)
+        if lvl == 1:
+            desired_max = max(1, min(8, math.ceil(len(spans) / 60)))
+        else:
+            desired_max = max(2, min(max_nodes, math.ceil(len(children) / 2.5)))
         groups = _chunk_items(children, desired_max, max_per_group=MAX_CHILDREN_PER_PARENT)
         cur_nodes: List[Dict[str, Any]] = []
         for idx, grp in enumerate(groups):
