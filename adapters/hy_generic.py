@@ -83,12 +83,22 @@ def parse_hy_or_generic_trace(
     last_ts_str: Optional[str] = None
     trace_start_ms: Optional[float] = None
 
-    for idx, rec in enumerate(records):
-        if not isinstance(rec, dict):
+    prev_session: Optional[str] = None
+    for idx, raw_rec in enumerate(records):
+        if not isinstance(raw_rec, dict):
             continue
+        # Support wrapped public tool exports: {"record": {...}, "case_ids": [...]}
+        rec = raw_rec.get("record") if isinstance(raw_rec.get("record"), dict) else raw_rec
         attrs = rec.get("attributes") or {}
+        paired_out = rec.get("paired_output") if isinstance(rec.get("paired_output"), dict) else None
+
         ts_str = rec.get("timestamp") or rec.get("started_at") or rec.get("start_time")
-        end_str = rec.get("ended_at") or rec.get("end_time") or ts_str
+        end_str = (
+            (paired_out.get("timestamp") if paired_out else None)
+            or rec.get("ended_at")
+            or rec.get("end_time")
+            or ts_str
+        )
         ts_ms = parse_iso_ms(ts_str)
         end_ms = parse_iso_ms(end_str)
         if ts_str and first_ts_str is None:
@@ -96,6 +106,12 @@ def parse_hy_or_generic_trace(
             trace_start_ms = ts_ms
         if end_str:
             last_ts_str = end_str
+
+        # Increment turn_index when source_session changes in exported traces
+        src_sess = rec.get("source_session")
+        if src_sess and src_sess != prev_session:
+            turn_index += 1
+            prev_session = src_sess
 
         model = rec.get("model") or attrs.get("gen_ai.request.model") or attrs.get("llm.model_name")
         if model and not meta["model"]:
@@ -110,11 +126,11 @@ def parse_hy_or_generic_trace(
             meta["usage"]["output_tokens"] += out_tok
             meta["usage"]["total_tokens"] += tot_tok
 
-        # Infer kind from OpenInference, role, or type
+        # Infer kind from OpenInference, tool export, role, or type
         oi_kind = str(attrs.get("openinference.span.kind") or rec.get("openinference_kind") or "").upper()
         role = str(rec.get("role") or rec.get("type") or rec.get("kind") or "").lower()
 
-        if oi_kind == "TOOL" or role in ("tool", "tool_call", "function_call"):
+        if oi_kind == "TOOL" or role in ("tool", "tool_call", "function_call", "call") or rec.get("tool"):
             kind = "tool"
             oi_norm = "TOOL"
             meta["tool_call_count"] += 1
@@ -133,12 +149,31 @@ def parse_hy_or_generic_trace(
             kind = "assistant"
             oi_norm = "LLM"
 
-        name = str(rec.get("name") or rec.get("tool_name") or role or kind)
-        inp = rec.get("input") or rec.get("arguments") or rec.get("content") if kind in ("user", "tool") else rec.get("input")
-        out = rec.get("output") or rec.get("result") or (rec.get("content") if kind in ("assistant", "reasoning") else None)
+        name = str(rec.get("tool") or rec.get("name") or rec.get("tool_name") or role or kind)
+        inp = (
+            rec.get("command")
+            or rec.get("input")
+            or rec.get("arguments")
+            or (rec.get("content") if kind in ("user", "tool") else None)
+        )
+        out = (
+            (paired_out.get("output") or paired_out.get("summary") or paired_out) if paired_out else None
+        ) or rec.get("output") or rec.get("result") or (rec.get("content") if kind in ("assistant", "reasoning") else None)
+
         dur = float(rec.get("duration_ms") or 0.0)
-        if dur == 0.0 and ts_ms is not None and end_ms is not None:
+        if dur == 0.0 and ts_ms is not None and end_ms is not None and end_ms >= ts_ms:
             dur = max(0.0, end_ms - ts_ms)
+        if dur == 0.0 and isinstance(rec.get("result_states"), list):
+            wall_sum = sum(float(rs.get("wall_time_seconds") or 0.0) for rs in rec["result_states"] if isinstance(rs, dict))
+            if wall_sum > 0:
+                dur = round(wall_sum * 1000.0, 2)
+
+        is_err = bool(rec.get("error") or rec.get("status") == "error")
+        if not is_err and isinstance(rec.get("result_states"), list):
+            is_err = any(
+                isinstance(rs, dict) and isinstance(rs.get("exit_code"), int) and rs["exit_code"] != 0
+                for rs in rec["result_states"]
+            )
 
         span_id = f"sp_{seq:04d}"
         seq += 1
@@ -157,12 +192,17 @@ def parse_hy_or_generic_trace(
             "_start_ms": ts_ms,
             "_end_ms": end_ms,
             "duration_ms": dur,
-            "status": "error" if rec.get("error") or rec.get("status") == "error" else "ok",
+            "status": "error" if is_err else "ok",
             "input": truncate_value(inp, max_output_chars),
             "output": truncate_value(out, max_output_chars),
             "summary": preview_src.splitlines()[0][:120] if preview_src else name,
             "atomic_ops": ops,
-            "extensions": {"record_index": idx, "attributes": attrs},
+            "extensions": {
+                "record_index": idx,
+                "source_session": src_sess,
+                "case_ids": raw_rec.get("case_ids") or rec.get("case_ids"),
+                "attributes": attrs,
+            },
         })
 
     meta["turn_count"] = max(turn_index, 1) if spans else 0

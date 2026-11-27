@@ -301,8 +301,12 @@ def build_baseline_hierarchy(doc: Dict[str, Any]) -> Dict[str, Any]:
             # Dominant non-user category
             cats = [c["category"] for c in grp if c["category"] != "user_input"] or [grp[0]["category"]]
             dom_cat = max(set(cats), key=cats.count)
-            title_prefix = f"阶段{idx + 1}·" if lvl == 1 else ""
-            title = _short_title(f"{title_prefix}{_CAT_ZH.get(dom_cat, '任务执行')}", 15)
+            if lvl == 1:
+                title = _short_title(f"阶段{idx + 1}·{_CAT_ZH.get(dom_cat, '任务执行')}", 15)
+            else:
+                # L2: combine dominant action with first distinct child hint so L2 != L1 and L2 != L3
+                first_hint = grp[0]["title"][:7]
+                title = _short_title(f"{_CAT_ZH.get(dom_cat, '任务')[:4]}·{first_hint}", 15)
             span_refs: List[str] = []
             for c in grp:
                 span_refs.extend(c["span_refs"])
