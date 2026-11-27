@@ -62,7 +62,6 @@
   .badge-perf { background: #F5F3FF; color: #6D28D9; border-color: #DDD6FE; }
   .badge-general { background: #EFF6FF; color: #1D4ED8; border-color: #BFDBFE; }
   .badge-model { background: #ECFEFF; color: #0E7490; border-color: #A5F3FC; }
-  .badge-spans { background: #F8FAFC; color: #475569; border-color: #E2E8F0; font-family: var(--font-mono); }
   .intent-tag {
     font-family: var(--font-mono); font-size: 9.5px; line-height: 1; padding: 2px 6px;
     border: 1px solid; border-radius: 999px; white-space: nowrap; flex: 0 0 auto;
@@ -412,6 +411,10 @@
     position: fixed; inset: 0; z-index: 300; display: flex; align-items: center; justify-content: center;
     background: rgba(248, 250, 252, 0.72); backdrop-filter: blur(3px);
   }
+  .canvas-loading {
+    position: absolute; inset: 0; z-index: 60; display: flex; align-items: center; justify-content: center;
+    background: rgba(248, 250, 252, 0.58); backdrop-filter: blur(2px);
+  }
   .loading-card {
     display: flex; flex-direction: column; align-items: center; gap: 12px;
     padding: 22px 30px; border: 1px solid var(--border); border-radius: 12px;
@@ -480,6 +483,12 @@
     </aside>
 
     <main class="canvas-scroll" id="canvasScroll">
+      <div class="canvas-loading hidden" id="canvasLoading">
+        <div class="loading-card" style="padding:16px 24px;">
+          <div class="spinner"></div>
+          <div id="canvasLoadingText">正在加载语义层…</div>
+        </div>
+      </div>
       <div class="error-stage hidden" id="errorStage">
         <div class="error-box">
           <h2 id="errorTitle">Trace 解析失败</h2>
@@ -619,7 +628,15 @@ __TRACE_PAYLOADS__
   function hideLoading() {
     $("loadingOverlay").classList.add("hidden");
   }
+  function showCanvasLoading(text) {
+    $("canvasLoadingText").textContent = text || "正在加载语义层…";
+    $("canvasLoading").classList.remove("hidden");
+  }
+  function hideCanvasLoading() {
+    $("canvasLoading").classList.add("hidden");
+  }
   function showEmptyState(message) {
+    hideCanvasLoading();
     $("errorStage").classList.remove("hidden");
     $("canvasStage").classList.add("hidden");
     $("errorTitle").textContent = "暂无 Trace";
@@ -679,9 +696,8 @@ __TRACE_PAYLOADS__
         <div style="display:flex;gap:4px;margin-bottom:3px;flex-wrap:wrap;">
           <span class="badge badge-harness" style="font-size:9px;padding:0 5px;" title="Agent">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Agent")}</span>
           <span class="badge badge-model" style="font-size:9px;padding:0 5px;" title="Model">${escHtml(item.model || "模型未知")}</span>
-          <span class="badge badge-spans" style="font-size:9px;padding:0 5px;" title="Spans">SP:${item.span_count ?? "-"}</span>
         </div>
-        ${item.duration_ms ? `<div class="trace-item-meta" style="justify-content:flex-end;"><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
+        ${item.span_count ? `<div class="trace-item-meta"><span>${item.span_count} spans</span><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
       </div>
     `;
   }
@@ -809,8 +825,11 @@ __TRACE_PAYLOADS__
     state.rawError = "";
     state.toolsError = "";
     renderSidebar();
+    const canvasScroller = $("canvasScroll");
+    if (canvasScroller) { canvasScroller.scrollTop = 0; canvasScroller.scrollLeft = 0; }
 
     if (!isServiceMode) {
+      hideCanvasLoading();
       state.rawLoading = false;
       if (embeddedPayloads.has(tid)) {
         try {
@@ -841,7 +860,8 @@ __TRACE_PAYLOADS__
 
     const token = ++state.loadToken;
     let cache = state.docCache.get(tid);
-    if (!cache || !cache.semanticLoaded) showLoading("正在加载语义层…");
+    if (!cache || !cache.semanticLoaded) showCanvasLoading("正在加载语义层…");
+    else hideCanvasLoading();
     try {
       if (!cache || !cache.semanticLoaded) {
         const data = await fetchTraceLayer(tid, "semantic");
@@ -862,14 +882,14 @@ __TRACE_PAYLOADS__
         span_count: cache.span_count ?? (cache.spans || []).length,
       };
       state.rawLoading = !cache.rawLoaded;
-      hideLoading();
+      hideCanvasLoading();
       renderWorkspace();
       if (!cache.rawLoaded) loadRawLayer(tid, token);
     } catch (err) {
       if (token !== state.loadToken) return;
       state.currentDoc = null;
       state.loadError = String(err);
-      hideLoading();
+      hideCanvasLoading();
       renderWorkspace();
     }
   }
@@ -932,8 +952,9 @@ __TRACE_PAYLOADS__
     const isSel = state.selectedNodeId === n.node_id;
     const isLin = lineageSet ? lineageSet.has(n.node_id) : false;
     const isDim = lineageSet ? !isLin : false;
+    const intentLabel = n.category === "user_input" ? "user" : n.category;
     const intentTag = (n.level === 3 && n.category)
-      ? `<span class="intent-tag" style="${intentTagStyle(n.category)}" title="意图类型">${escHtml(n.category)}</span>`
+      ? `<span class="intent-tag" style="${intentTagStyle(n.category)}" title="意图类型">${escHtml(intentLabel)}</span>`
       : "";
     const l1Idx = n.level === 1 ? `<span class="l1-idx">#${(displayIdx ?? (n.order ?? 0)) + 1}</span>` : "";
     const bulletsHtml = (n.bullets && n.bullets.length) ? `<ul class="detail-bullets">${n.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>` : "";
@@ -1336,11 +1357,14 @@ __TRACE_PAYLOADS__
     const maxU = Math.max(1, state.depths.u || 2);
     const maxA = Math.max(1, state.depths.a || 2);
     const maxT = Math.max(1, state.depths.t || 3);
+    const toolsLoadingHtml = state.toolsLoading
+      ? `<div class="raw-loading" style="padding:10px;"><span class="spinner sm"></span><span>工具调用加载中…</span></div>`
+      : "";
     const toolsErrorHtml = state.toolsError
       ? `<div class="raw-loading" style="color:var(--error-accent);padding:12px;">工具调用加载失败：${escHtml(state.toolsError)}</div>`
       : "";
 
-    $("rawList").innerHTML = toolsErrorHtml + filtered.map(s => {
+    $("rawList").innerHTML = toolsLoadingHtml + toolsErrorHtml + filtered.map(s => {
       const alpha = calcHeatAlpha(s.duration_ms, spans);
       const isAct = state.selectedSpanId === s.span_id;
       const isLinked = linkedSet.has(s.span_id);
@@ -1446,10 +1470,11 @@ __TRACE_PAYLOADS__
     if (isServiceMode && sp && sp.kind === "tool") {
       const cache = state.docCache.get(tid);
       if (cache && !cache.toolsLoaded) {
-        showLoading("正在加载工具调用…");
+        state.toolsLoading = true;
+        renderRawList();
         const ok = await ensureToolsLoaded();
-        if (state.activeId === tid) hideLoading();
-        if (!ok || state.activeId !== tid) return;
+        state.toolsLoading = false;
+        if (!ok || state.activeId !== tid) { renderRawList(); return; }
         sp = (state.currentDoc?.spans || []).find(s => s.span_id === spanId);
       }
     }
@@ -1583,9 +1608,10 @@ __TRACE_PAYLOADS__
         const tid = state.activeId;
         const cache = state.docCache.get(tid);
         if (cache && !cache.toolsLoaded) {
-          showLoading("正在加载工具调用…");
+          state.toolsLoading = true;
+          renderRawList();
           const ok = await ensureToolsLoaded();
-          if (state.activeId === tid) hideLoading();
+          state.toolsLoading = false;
           if (!ok) {
             state.rawGroups.t = false;
             syncFilterChips();
@@ -1654,6 +1680,7 @@ __TRACE_PAYLOADS__
     }
     openAllFolders();
     renderSidebar();
+    hideLoading();
     const first = state.inventory.examples[0]
       || state.inventory.root_traces[0]
       || (state.inventory.folders[0]?.traces[0]);
