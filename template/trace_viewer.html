@@ -433,19 +433,19 @@
       <div class="canvas-stage" id="canvasStage">
         <svg class="svg-edges" id="svgEdges"></svg>
 
-        <section class="canvas-col" id="col_l1" data-col="l1" style="width:270px;">
+        <section class="canvas-col" id="col_l1" data-col="l1" style="width:320px;">
           <div class="col-header" data-toggle-col="l1" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l1">阶段 (L1)</span></div><span class="col-count" id="count_l1">0</span></div>
           <div class="col-body" id="body_l1"></div>
           <div class="col-resizer" data-resize="l1"></div>
         </section>
 
-        <section class="canvas-col" id="col_l2" data-col="l2" style="width:255px;">
+        <section class="canvas-col" id="col_l2" data-col="l2" style="width:250px;">
           <div class="col-header" data-toggle-col="l2" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l2">任务 (L2)</span></div><span class="col-count" id="count_l2">0</span></div>
           <div class="col-body" id="body_l2"></div>
           <div class="col-resizer" data-resize="l2"></div>
         </section>
 
-        <section class="canvas-col" id="col_l3" data-col="l3" style="width:265px;">
+        <section class="canvas-col" id="col_l3" data-col="l3" style="width:260px;">
           <div class="col-header" data-toggle-col="l3" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l3">意图 (L3)</span></div><span class="col-count" id="count_l3">0</span></div>
           <div class="col-body" id="body_l3"></div>
           <div class="col-resizer" data-resize="l3"></div>
@@ -1234,8 +1234,6 @@
       renderHeaderAndTimeline();
       return;
     }
-    // Auto-fit semantic column widths to current trace's title lengths
-    autoFitSemanticColumnWidths(state.currentDoc?.hierarchy?.nodes || []);
     // If trace has no User/Agent spans (e.g. tool-only export), auto-enable T so it's not empty
     const spans = state.currentDoc?.spans || [];
     const hasUA = spans.some(s => s.kind === "user" || s.kind === "assistant" || s.kind === "reasoning");
