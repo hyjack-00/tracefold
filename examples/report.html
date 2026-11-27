@@ -414,7 +414,7 @@
       <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
-    <button class="action-btn" id="btnExpandAll">展开详情</button>
+    <button class="action-btn" id="btnExpandAll">全部展开</button>
   </header>
 
   <div class="timeline-strip">
@@ -740,7 +740,7 @@
     $("costDivider").classList.toggle("hidden", !hasCost);
     $("costStat").classList.toggle("hidden", !hasCost);
     if (hasCost) $("statCost").textContent = `$${Number(m.usage.cost_usd).toFixed(4)}`;
-    $("btnExpandAll").textContent = state.allExpanded ? "收起详情" : "展开详情";
+    $("btnExpandAll").textContent = state.allExpanded ? "全部收起" : "全部展开";
 
     const track = $("timelineTrack");
     if (!l1.length) { track.innerHTML = ""; return; }
