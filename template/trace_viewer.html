@@ -258,11 +258,6 @@
   }
 
   .node-head { display: flex; align-items: flex-start; gap: 5px; min-width: 0; width: 100%; }
-  /* Ultra-subtle top-left corner category dot (takes zero horizontal text width) */
-  .cat-dot {
-    position: absolute; top: 5px; left: 4px; width: 4.5px; height: 4.5px; border-radius: 50%;
-    background: var(--cat-color, #94A3B8); opacity: 0.85; pointer-events: none;
-  }
   .l1-idx { font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; color: var(--text-muted); background: var(--bg-subtle); padding: 0 4px; border-radius: 3px; flex-shrink: 0; margin-top: 1px; }
   .node-title { flex: 1 1 auto; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-primary); line-height: 1.32; word-break: break-word; }
   .node-right-meta { flex: 0 0 auto; display: flex; align-items: center; gap: 4px; margin-top: 1px; }
@@ -765,7 +760,6 @@
       <div class="node-card ${isExp ? "expanded" : ""} ${isSel ? "selected" : ""} ${isLin && !isSel ? "lineage" : ""} ${isDim ? "dim" : ""}"
            data-node-id="${escHtml(n.node_id)}" style="--cat-color:${catColor};--heat-alpha:${alpha};">
         <div class="dur-heat-bar"></div>
-        <span class="cat-dot"></span>
         <div class="node-head">
           ${l1Idx}
           <span class="node-title">${escHtml(n.title)}</span>
