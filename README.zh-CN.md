@@ -4,9 +4,7 @@
 
 **TraceFold** 将冗长、嘈杂的 Agent 执行日志转化为可交互的多级语义画布（`L1 阶段 → L2 任务 → L3 意图 → 原始 Trace`），同时无损保留原始工具调用、原子命令拆解与完整证据链。
 
-> **中文 Trace 使用提示**：仓库根目录同时提供英文版 [`SKILL.md`](SKILL.md) 与中文版 [`SKILL.zh-CN.md`](SKILL.zh-CN.md)。**若待分析的 Trace 为中文，请优先使用 [`SKILL.zh-CN.md`](SKILL.zh-CN.md)**，以便聚类 Agent 直接沿用中文参考表达与展示规范。
-
-> 需要 Python 3.10+（仅标准库）。
+![TraceFold 画布：CPElide 论文实验复现 Trace](assets/tracefold-quickstart.png)
 
 **版本：** [0.1.0](CHANGELOG.md)
 
@@ -27,8 +25,6 @@
    python3 server.py --port 23333
    ```
    浏览器访问 `http://localhost:23333`（默认监听 `0.0.0.0:23333`）。页面先加载 Trace 清单，再按需加载 `semantic`、`raw`、`tools` 三层数据。
-
-![TraceFold 画布：CPElide 论文实验复现 Trace](assets/tracefold-quickstart.png)
 
 ### 可选离线快照模式
 

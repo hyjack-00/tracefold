@@ -4,9 +4,7 @@
 
 **TraceFold** turns long, noisy Agent execution traces into a multi-level semantic narrative canvas (`Phases L1 → Tasks L2 → Intents L3 → Raw Trace`) while preserving full raw tool calls, atomic command decomposition, and inspectable evidence.
 
-> **Language tip for Agents:** This repository ships both an English skill ([`SKILL.md`](SKILL.md)) and a Chinese skill ([`SKILL.zh-CN.md`](SKILL.zh-CN.md)). **If your target trace is in Chinese, use [`SKILL.zh-CN.md`](SKILL.zh-CN.md)** so the clustering agent follows the Chinese phrasing and reference expressions directly.
-
-> Requires Python 3.10+ (standard library only).
+![TraceFold canvas showing the CPElide experiment-reproduction trace](assets/tracefold-quickstart.png)
 
 **Version:** [0.1.0](CHANGELOG.md)
 
@@ -28,7 +26,6 @@
    ```
    Visit `http://localhost:23333` (binds `0.0.0.0:23333`). The viewer loads the inventory first, then `semantic`, `raw`, and `tools` layers on demand.
 
-![TraceFold canvas showing the CPElide experiment-reproduction trace](assets/tracefold-quickstart.png)
 
 ### Optional Offline Snapshot Mode
 
