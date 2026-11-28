@@ -20,6 +20,8 @@ python3 server.py --port 23333
 
 Open `http://localhost:23333` (binds `0.0.0.0:23333` for remote access). The service uses only the Python standard library, scans `.trace/` on demand, and loads traces in layers (`semantic` → `raw` → `tools`).
 
+![TraceFold canvas showing the CPElide experiment-reproduction trace](assets/tracefold-quickstart.png)
+
 ### Optional Offline Snapshot Mode
 
 ```bash
@@ -48,6 +50,7 @@ agent_trace_viz/
 ├── schemas/trace_schema.json  # Unified AgentTraceDocument schema (OTel/OpenInference-aligned)
 ├── template/trace_viewer.html # Zero-build unified horizontal canvas frontend
 ├── examples/                  # Curated examples + raw Codex sessions under examples/raw/
+├── assets/                    # README screenshots
 ├── tests/                     # Unit & integration test suite
 └── dev/                       # Development docs, iteration logs & screenshots
 ```

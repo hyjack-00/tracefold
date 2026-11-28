@@ -20,6 +20,8 @@ python3 server.py --port 23333
 
 浏览器访问 `http://localhost:23333`（默认监听 `0.0.0.0:23333`，支持远程查看）。服务仅依赖 Python 标准库，按需扫描 `.trace/` 并分层加载（`semantic` → `raw` → `tools`）。
 
+![TraceFold 画布：CPElide 论文实验复现 Trace](assets/tracefold-quickstart.png)
+
 ### 可选离线快照模式
 
 ```bash
@@ -48,6 +50,7 @@ agent_trace_viz/
 ├── schemas/trace_schema.json  # 统一 AgentTraceDocument Schema
 ├── template/trace_viewer.html # 零构建单文件统一横向画布前端模板
 ├── examples/                  # 精选示例与 examples/raw/ 原始 Codex 会话
+├── assets/                    # README 截图
 ├── tests/                     # 单元测试与集成测试
 └── dev/                       # 开发设计文档、迭代日志与验证截图
 ```
