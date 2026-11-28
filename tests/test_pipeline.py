@@ -7,7 +7,6 @@ import tempfile
 import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from tracefold.adapters import detect_harness, load_trace
 from tracefold.adapters.base import extract_atomic_ops, truncate_value

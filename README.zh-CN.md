@@ -32,8 +32,8 @@ python3 server.py --snapshot --port 23333
 tracefold/
 ├── SKILL.md                   # 英文版 Agent Skill
 ├── SKILL.zh-CN.md             # 中文版 Agent Skill（中文 Trace 推荐使用）
-├── server.py                  # 根目录服务启动入口（调用 src/tracefold/server.py）
-├── src/tracefold/             # 核心源码与服务实现
+├── server.py                  # 根目录服务启动入口（调用 tracefold/server.py）
+├── tracefold/             # 核心源码与服务实现
 │   ├── adapters/              # 多 Harness 标准化适配器（Codex、Claude Code、通用）
 │   ├── aggregator/            # 语义合并、结构校验与质量检查
 │   └── server.py              # 分层按需加载 HTTP 服务

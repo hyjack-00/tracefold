@@ -17,7 +17,7 @@ description: Standardize Agent traces, perform multi-level semantic clustering i
 
 ## 1. Trace Normalization
 
-- **Built-in adapters**: Codex (`src/tracefold/adapters/codex.py`) and Claude Code (`src/tracefold/adapters/claude_code.py`). Other harnesses can be converted to `schemas/trace_schema.json` or added to `src/tracefold/adapters/hy_generic.py`.
+- **Built-in adapters**: Codex (`tracefold/adapters/codex.py`) and Claude Code (`tracefold/adapters/claude_code.py`). Other harnesses can be converted to `schemas/trace_schema.json` or added to `tracefold/adapters/hy_generic.py`.
 - **Lossless preservation & atomic decomposition**: Never delete raw tool calls. Compound shell/JS calls are decomposed into `atomic_ops[]` on the parent span (`sp_xxxx#opN`) for compact multi-line display and optional fine-grained referencing.
 - **Normalize command**:
   ```bash

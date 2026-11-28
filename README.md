@@ -32,8 +32,8 @@ Generates a self-contained `report.html` embedding all discovered traces and aut
 tracefold/
 ├── SKILL.md                   # English Agent Skill (semantic clustering workflow)
 ├── SKILL.zh-CN.md             # Chinese Agent Skill (use for Chinese traces)
-├── server.py                  # Root entrypoint launching src/tracefold/server.py
-├── src/tracefold/             # Core library & HTTP service
+├── server.py                  # Root entrypoint launching tracefold/server.py
+├── tracefold/             # Core library & HTTP service
 │   ├── adapters/              # Multi-harness normalizers (Codex, Claude Code, Generic)
 │   ├── aggregator/            # Hierarchy merger, validator & quality checks
 │   └── server.py              # Layered on-demand HTTP service
