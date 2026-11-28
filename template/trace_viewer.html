@@ -158,6 +158,10 @@
   .canvas-scroll {
     flex: 1 1 auto; min-width: 0; overflow: auto; position: relative; background: var(--bg-canvas);
   }
+  .canvas-scroll.space-held { cursor: grab; }
+  .canvas-scroll.space-held * { cursor: grab; }
+  .canvas-scroll.panning { cursor: grabbing; }
+  .canvas-scroll.panning * { cursor: grabbing !important; user-select: none !important; }
   .canvas-stage {
     position: relative; display: flex; align-items: stretch; min-height: 100%; width: max-content;
     padding: 12px 18px 48px 18px;
@@ -629,9 +633,41 @@ __TRACE_PAYLOADS__
     rawError: "",
     toolsLoading: false,
     toolsError: "",
+    spaceHeld: false,
+    canvasPan: null,
+    suppressCanvasClick: false,
   };
 
   const $ = (id) => document.getElementById(id);
+
+  function isTypingTarget(target) {
+    if (!(target instanceof Element)) return false;
+    return target.isContentEditable || /^(input|textarea|select)$/i.test(target.tagName || "");
+  }
+
+  function endCanvasPan() {
+    const pan = state.canvasPan;
+    if (!pan) return;
+    window.removeEventListener("mousemove", pan.onMove);
+    window.removeEventListener("mouseup", pan.onUp);
+    state.canvasPan = null;
+    const scroller = $("canvasScroll");
+    scroller.classList.remove("panning");
+    scroller.classList.toggle("space-held", state.spaceHeld);
+    if (pan.moved) {
+      state.suppressCanvasClick = true;
+      // The click event follows mouseup synchronously; clear after it has been
+      // swallowed so a later normal click is not affected.
+      setTimeout(() => { state.suppressCanvasClick = false; }, 0);
+    }
+  }
+
+  function setSpaceHeld(held) {
+    state.spaceHeld = held;
+    const scroller = $("canvasScroll");
+    scroller.classList.toggle("space-held", held && !state.canvasPan);
+    if (!held && state.canvasPan) endCanvasPan();
+  }
 
   function showLoading(text) {
     $("loadingText").textContent = text || "Loading…";
@@ -1676,6 +1712,50 @@ __TRACE_PAYLOADS__
       renderSemanticAndRaw(true);
     }
   });
+
+  // Space + left drag pans the whole horizontal canvas, like a design tool.
+  const canvasScroller = $("canvasScroll");
+  document.addEventListener("keydown", (e) => {
+    if ((e.code !== "Space" && e.key !== " ") || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (isTypingTarget(e.target)) return;
+    e.preventDefault();
+    setSpaceHeld(true);
+  });
+  document.addEventListener("keyup", (e) => {
+    if (e.code !== "Space" && e.key !== " ") return;
+    setSpaceHeld(false);
+  });
+  window.addEventListener("blur", () => setSpaceHeld(false));
+  canvasScroller.addEventListener("mousedown", (e) => {
+    if (!state.spaceHeld || e.button !== 0 || state.canvasPan) return;
+    if (e.target instanceof Element && e.target.closest(".col-resizer, input, textarea, select, button, a")) return;
+    e.preventDefault();
+    const startX = e.clientX, startY = e.clientY;
+    const startLeft = canvasScroller.scrollLeft, startTop = canvasScroller.scrollTop;
+    const pan = {
+      startX, startY, startLeft, startTop, moved: false,
+      onMove: (ev) => {
+        const dx = ev.clientX - startX, dy = ev.clientY - startY;
+        if (!pan.moved && Math.abs(dx) + Math.abs(dy) > 3) pan.moved = true;
+        if (!pan.moved) return;
+        canvasScroller.scrollLeft = startLeft - dx;
+        canvasScroller.scrollTop = startTop - dy;
+        ev.preventDefault();
+      },
+      onUp: () => endCanvasPan(),
+    };
+    state.canvasPan = pan;
+    canvasScroller.classList.remove("space-held");
+    canvasScroller.classList.add("panning");
+    window.addEventListener("mousemove", pan.onMove);
+    window.addEventListener("mouseup", pan.onUp);
+  });
+  canvasScroller.addEventListener("click", (e) => {
+    if (!state.suppressCanvasClick) return;
+    e.preventDefault();
+    e.stopPropagation();
+    state.suppressCanvasClick = false;
+  }, true);
 
   async function init() {
     showLoading("Loading trace list…");
