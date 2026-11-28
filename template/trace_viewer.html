@@ -438,7 +438,7 @@
 </head>
 <body>
 <div class="loading-overlay" id="loadingOverlay">
-  <div class="loading-card"><div class="spinner"></div><div id="loadingText">正在加载 Trace…</div></div>
+  <div class="loading-card"><div class="spinner"></div><div id="loadingText">Loading trace…</div></div>
 </div>
 <div class="app">
   <header class="topbar">
@@ -447,15 +447,15 @@
       <div class="trace-title-row">
         <h1 class="trace-title" id="hdrTitle">TraceFold</h1>
         <span class="badge badge-harness" id="hdrHarness">-</span>
-        <span class="badge badge-model" id="hdrModel">模型未知</span>
+        <span class="badge badge-model" id="hdrModel">Unknown model</span>
       </div>
       <div class="trace-subtitle" id="hdrSubtitle"></div>
     </div>
 
     <div class="meta-pills">
-      <div class="meta-stat" title="原始 Trace 模型"><span class="meta-stat-val" id="statModel">-</span><span class="meta-stat-lbl">Model</span></div>
+      <div class="meta-stat" title="Original trace model"><span class="meta-stat-val" id="statModel">-</span><span class="meta-stat-lbl">Model</span></div>
       <div class="meta-divider"></div>
-      <div class="meta-stat" title="语义聚类 Analyzer"><span class="meta-stat-val" id="statAnalyzer">-</span><span class="meta-stat-lbl">Analyzer</span></div>
+      <div class="meta-stat" title="Semantic clustering analyzer"><span class="meta-stat-val" id="statAnalyzer">-</span><span class="meta-stat-lbl">Analyzer</span></div>
       <div class="meta-divider"></div>
       <div class="meta-stat"><span class="meta-stat-val" id="statDuration">-</span><span class="meta-stat-lbl">Active</span></div>
       <div class="meta-divider"></div>
@@ -466,7 +466,7 @@
       <div class="meta-stat hidden" id="costStat"><span class="meta-stat-val" id="statCost">-</span><span class="meta-stat-lbl">Cost</span></div>
     </div>
 
-    <button class="action-btn" id="btnExpandAll">全部展开</button>
+    <button class="action-btn" id="btnExpandAll">Expand All</button>
   </header>
 
   <div class="timeline-strip">
@@ -488,7 +488,7 @@
       <div class="canvas-loading hidden" id="canvasLoading">
         <div class="loading-card" style="padding:16px 24px;">
           <div class="spinner"></div>
-          <div id="canvasLoadingText">正在加载语义层…</div>
+          <div id="canvasLoadingText">Loading semantic layer…</div>
         </div>
       </div>
       <div class="error-stage hidden" id="errorStage">
@@ -561,8 +561,8 @@
 </div>
 
 <div class="snapshot-banner hidden" id="snapshotBanner">
-  <span>检测到新的 Trace，离线快照已更新</span>
-  <button id="btnSnapshotReload">重新载入</button>
+  <span>New trace detected; snapshot updated</span>
+  <button id="btnSnapshotReload">Reload</button>
 </div>
 
 <script id="trace-data" type="application/json">__TRACE_DATA_JSON__</script>
@@ -587,7 +587,7 @@ __TRACE_PAYLOADS__
     if (typeof a === "string") return { label: a, short: a, title: a };
     const harness = a.harness || a.name || "";
     const model = a.model || "";
-    const label = a.label || [harness, model].filter(Boolean).join(" · ") || "未知";
+    const label = a.label || [harness, model].filter(Boolean).join(" · ") || "Unknown";
     const short = (harness && model) ? `${harness}/${model}` : (model || harness || label);
     return { label, short, title: label };
   }
@@ -634,14 +634,14 @@ __TRACE_PAYLOADS__
   const $ = (id) => document.getElementById(id);
 
   function showLoading(text) {
-    $("loadingText").textContent = text || "正在加载…";
+    $("loadingText").textContent = text || "Loading…";
     $("loadingOverlay").classList.remove("hidden");
   }
   function hideLoading() {
     $("loadingOverlay").classList.add("hidden");
   }
   function showCanvasLoading(text) {
-    $("canvasLoadingText").textContent = text || "正在加载语义层…";
+    $("canvasLoadingText").textContent = text || "Loading semantic layer…";
     $("canvasLoading").classList.remove("hidden");
   }
   function hideCanvasLoading() {
@@ -651,8 +651,8 @@ __TRACE_PAYLOADS__
     hideCanvasLoading();
     $("errorStage").classList.remove("hidden");
     $("canvasStage").classList.add("hidden");
-    $("errorTitle").textContent = "暂无 Trace";
-    $("errorDetail").textContent = message || "请将 TRACE_* 目录放入 .trace/，然后刷新页面。";
+    $("errorTitle").textContent = "No traces";
+    $("errorDetail").textContent = message || "Put TRACE_* folders under .trace/, then reload.";
   }
 
   function fmtDur(ms) {
@@ -707,7 +707,7 @@ __TRACE_PAYLOADS__
         <div class="trace-item-title">${escHtml(item.title || item.name)}</div>
         <div style="display:flex;gap:4px;margin-bottom:3px;flex-wrap:wrap;">
           <span class="badge badge-harness" style="font-size:9px;padding:0 5px;" title="Agent">${escHtml(HARNESS_MAP[item.harness] || item.harness || "Agent")}</span>
-          <span class="badge badge-model" style="font-size:9px;padding:0 5px;" title="原始模型">${escHtml(item.model || "模型未知")}</span>
+          <span class="badge badge-model" style="font-size:9px;padding:0 5px;" title="Original model">${escHtml(item.model || "Unknown model")}</span>
         </div>
         ${item.span_count ? `<div class="trace-item-meta"><span>${item.span_count} spans</span><span>${fmtDur(item.duration_ms)}</span></div>` : ""}
       </div>
@@ -767,7 +767,7 @@ __TRACE_PAYLOADS__
   async function fetchTraceLayer(tid, layer) {
     const res = await fetch(`/api/trace?layer=${encodeURIComponent(layer)}&id=${encodeURIComponent(tid)}`);
     const data = await res.json();
-    if (!data.ok) throw new Error(data.error || `加载 ${layer} 失败`);
+    if (!data.ok) throw new Error(data.error || `Failed to load ${layer}`);
     return data;
   }
 
@@ -852,7 +852,7 @@ __TRACE_PAYLOADS__
           state.currentDoc = doc;
         } catch (err) {
           state.currentDoc = null;
-          state.loadError = `payload 解析失败: ${err}`;
+          state.loadError = `Payload parse failed: ${err}`;
         }
       } else {
         let idx = null;
@@ -871,7 +871,7 @@ __TRACE_PAYLOADS__
 
     const token = ++state.loadToken;
     let cache = state.docCache.get(tid);
-    if (!cache || !cache.semanticLoaded) showCanvasLoading("正在加载语义层…");
+    if (!cache || !cache.semanticLoaded) showCanvasLoading("Loading semantic layer…");
     else hideCanvasLoading();
     try {
       if (!cache || !cache.semanticLoaded) {
@@ -920,11 +920,11 @@ __TRACE_PAYLOADS__
     $("hdrTitle").textContent = m.title || m.trace_id;
     $("hdrSubtitle").textContent = m.subtitle || m.cwd || "";
     $("hdrHarness").textContent = HARNESS_MAP[m.harness] || m.harness || "Agent";
-    $("hdrModel").textContent = m.model || "模型未知";
+    $("hdrModel").textContent = m.model || "Unknown model";
     const analyzer = resolveAnalyzer(m);
     $("statModel").textContent = m.model || "-";
     $("statAnalyzer").textContent = analyzer ? analyzer.short : "-";
-    $("statAnalyzer").title = analyzer ? analyzer.title : "语义聚类 Analyzer 未记录";
+    $("statAnalyzer").title = analyzer ? analyzer.title : "Semantic clustering analyzer not recorded";
     $("statDuration").textContent = fmtDur(activeDur);
     $("statCounts").textContent = `${doc.span_count ?? (doc.spans || []).length}`;
     $("statTokens").textContent = fmtTokens(m.usage?.total_tokens);
@@ -932,7 +932,7 @@ __TRACE_PAYLOADS__
     $("costDivider").classList.toggle("hidden", !hasCost);
     $("costStat").classList.toggle("hidden", !hasCost);
     if (hasCost) $("statCost").textContent = `$${Number(m.usage.cost_usd).toFixed(4)}`;
-    $("btnExpandAll").textContent = state.allExpanded ? "全部收起" : "全部展开";
+    $("btnExpandAll").textContent = state.allExpanded ? "Collapse All" : "Expand All";
 
     const track = $("timelineTrack");
     if (!l1.length) { track.innerHTML = ""; return; }
@@ -968,7 +968,7 @@ __TRACE_PAYLOADS__
     const isDim = lineageSet ? !isLin : false;
     const intentLabel = n.category === "user_input" ? "user" : n.category;
     const intentTag = (n.level === 3 && n.category)
-      ? `<span class="intent-tag" style="${intentTagStyle(n.category)}" title="意图类型">${escHtml(intentLabel)}</span>`
+      ? `<span class="intent-tag" style="${intentTagStyle(n.category)}" title="Intent category">${escHtml(intentLabel)}</span>`
       : "";
     const l1Idx = n.level === 1 ? `<span class="l1-idx">#${(displayIdx ?? (n.order ?? 0)) + 1}</span>` : "";
     const bulletsHtml = (n.bullets && n.bullets.length) ? `<ul class="detail-bullets">${n.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>` : "";
@@ -1043,7 +1043,7 @@ __TRACE_PAYLOADS__
     const nodes = doc.hierarchy?.nodes || [];
     const layoutNodes = chronoSortNodes(nodes, doc.spans || []);
     state.renderNodes = layoutNodes;
-    const labels = doc.hierarchy?.level_labels || ["阶段 (L1)", "任务 (L2)", "意图 (L3)"];
+    const labels = ["Phases (L1)", "Tasks (L2)", "Intents (L3)"];
     const lineageSet = getLineageSet(nodes, state.selectedNodeId);
     const spanMap = new Map((doc.spans || []).map(s => [s.span_id, s]));
 
@@ -1338,13 +1338,13 @@ __TRACE_PAYLOADS__
     const nodes = state.renderNodes || doc.hierarchy?.nodes || [];
 
     if (state.rawLoading) {
-      $("count_raw").textContent = "加载中";
-      $("rawList").innerHTML = `<div class="raw-loading"><span class="spinner sm"></span><span>原始 Trace 加载中…</span></div>`;
+      $("count_raw").textContent = "Loading";
+      $("rawList").innerHTML = `<div class="raw-loading"><span class="spinner sm"></span><span>Loading raw trace…</span></div>`;
       return;
     }
     if (state.rawError) {
-      $("count_raw").textContent = "加载失败";
-      $("rawList").innerHTML = `<div class="raw-loading" style="color:var(--error-accent);">原始 Trace 加载失败：${escHtml(state.rawError)}</div>`;
+      $("count_raw").textContent = "Load failed";
+      $("rawList").innerHTML = `<div class="raw-loading" style="color:var(--error-accent);">Raw trace failed to load: ${escHtml(state.rawError)}</div>`;
       return;
     }
 
@@ -1386,10 +1386,10 @@ __TRACE_PAYLOADS__
     const maxA = Math.max(1, state.depths.a || 2);
     const maxT = Math.max(1, state.depths.t || 3);
     const toolsLoadingHtml = state.toolsLoading
-      ? `<div class="raw-loading" style="padding:10px;"><span class="spinner sm"></span><span>工具调用加载中…</span></div>`
+      ? `<div class="raw-loading" style="padding:10px;"><span class="spinner sm"></span><span>Loading tool calls…</span></div>`
       : "";
     const toolsErrorHtml = state.toolsError
-      ? `<div class="raw-loading" style="color:var(--error-accent);padding:12px;">工具调用加载失败：${escHtml(state.toolsError)}</div>`
+      ? `<div class="raw-loading" style="color:var(--error-accent);padding:12px;">Tool calls failed to load: ${escHtml(state.toolsError)}</div>`
       : "";
 
     $("rawList").innerHTML = toolsLoadingHtml + toolsErrorHtml + filtered.map(s => {
@@ -1678,7 +1678,7 @@ __TRACE_PAYLOADS__
   });
 
   async function init() {
-    showLoading("正在加载 Trace 列表…");
+    showLoading("Loading trace list…");
     try {
       if (isServiceMode) {
         const res = await fetch("/api/traces");
@@ -1705,7 +1705,7 @@ __TRACE_PAYLOADS__
       }
     } catch (err) {
       hideLoading();
-      showEmptyState(`Trace 列表加载失败：${err}`);
+      showEmptyState(`Trace list failed to load: ${err}`);
       return;
     }
     openAllFolders();
@@ -1718,7 +1718,7 @@ __TRACE_PAYLOADS__
       await selectTraceById(first.id);
     } else {
       hideLoading();
-      showEmptyState("没有发现 Trace。请把 TRACE_* 目录放进 .trace/ 后刷新。");
+      showEmptyState("No traces found. Put TRACE_* folders under .trace/ and reload.");
     }
   }
 
