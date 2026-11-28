@@ -1,6 +1,6 @@
 ---
 name: agent-trace-viz
-description: Standardize Agent traces, perform 10x multi-level semantic clustering into overlay.json, and store/serve them in Agent Trace Viz.
+description: Standardize Agent traces, perform multi-level semantic clustering into overlay.json, and store/serve them in Agent Trace Viz.
 ---
 
 # Agent Trace 语义聚类与可视化
@@ -30,7 +30,16 @@ description: Standardize Agent traces, perform 10x multi-level semantic clusteri
 
 ## 2. 多级语义聚类
 
-### 2.1 Scope 与分析视角
+### 2.1 三级语义体系
+
+本工具采用 **「L1 阶段 → L2 任务 → L3 语义块（意图）→ 原始 Trace」** 的多级语义抽象体系，自底向上将碎片化的工具调用与对话压缩为清晰可读的叙事树：
+
+- **L1（阶段 / Phase）**：宏观里程碑，回答「整个会话分哪几个大阶段」（如「拉取仓库」「实验准备」「运行实验」「撰写文档」），前端默认展示标题与两行概述。
+- **L2（任务 / Task）**：阶段内的关键子任务，回答「该阶段具体完成了哪几件事」。
+- **L3（语义块 / Intent）**：最细粒度的语义单元，将连续针对同一目标的多次探测、轮询或修改合并为一条有明确目标与结论的意图，直接向下映射到 `原始 Trace` 中的连续 Span 区间。
+- **超长会话扩展**：默认使用 3 级语义层；若单条 Trace 规模极大（如上千条 Span），可按需扩展至 4 级。
+
+### 2.2 Scope 与分析视角
 
 - **一条 Trace 只讲一个可命名的问题**：若切片包含多个 `case_ids` / issue，先选定主 case 写入 `title` 与 `subtitle`，并在摘要中声明排除项（如「本切片含 ops-math-681，未纳入本线程」）。
 - **无 user 消息的 Trace**：工具输出为主时，从命令与输出中还原意图，按实际目标分组。
@@ -54,12 +63,12 @@ description: Standardize Agent traces, perform 10x multi-level semantic clusteri
 
 ### 2.2 层级与 10x 压缩
 
+- **先按语义分组，再用经验比例复核**：约 8–12 条原始 Span → 1 个 L3；2–3 个 L3 → 1 个 L2；2–3 个 L2（或 ~60–80 条 Span）→ 1 个 L1。
+- **父子与合并**：每个父节点 2–6 个子节点；连续针对同一目标的只读探索、轮询等待或同类微调合并为一个 L3。用户中途消息保留为 `actor: "user"`，包含用户参与的上层标为 `actor: "mixed"`。
 - **层级数量上限**（默认 3 级语义 + 原始 Trace；超过 1000 条有效操作可扩展至 4 级）：
   - **L1（顶层阶段）**：≤ 10
   - **L2（二级任务）**：≤ 100
   - **L3（三级意图）**：≤ 1000
-- **先按语义分组，再用经验比例复核**：约 8–12 条原始 Span → 1 个 L3；2–3 个 L3 → 1 个 L2；2–3 个 L2（或 ~60–80 条 Span）→ 1 个 L1。
-- **父子与合并**：每个父节点 2–6 个子节点；连续针对同一目标的只读探索、轮询等待或同类微调合并为一个 L3。用户中途消息保留为 `actor: "user"`，包含用户参与的上层标为 `actor: "mixed"`。
 - **空上下文 Subagent**：长 Trace 建议启动独立空上下文 Subagent 执行聚类，输入包含：标准化 Span 列表（命令、输出摘要、状态、时间）、本节规则、`overlay.json` 结构，以及通过 `check_semantic_quality.py` 的硬性要求。
 
 ### 2.3 节点内容质量
@@ -72,7 +81,7 @@ description: Standardize Agent traces, perform 10x multi-level semantic clusteri
 - **`bullets[]`**：证据链，列关键命令、报错、对照结果或代码改动，不复述标题。
 - **`outcome`**：结论 + 验证状态（如「确认根因在 `xxx.cpp` 的 tiling 边界；修复后 12/12 用例通过」），不用子项计数或耗时充数。
 
-### 2.4 Overlay、元信息与校验
+### 2.5 Overlay、元信息与校验
 
 - **核心字段**：`overlay.json` 顶层声明 `title`、`subtitle`、`scenario`、`harness`、`model`、`analyzer`、`depth`、`level_labels`、`nodes[]`；每个节点含 `node_id`、`level`、`parent_id`、`title`、`summary`、`bullets`、`outcome`、`actor`、`category`、`status`、`span_refs`（`order` 与 `children_ids` 由构建脚本按顺序/`parent_id` 重建，可省略）。
 - **原始模型 vs Analyzer**：`model` 记录产生原始 Trace 的模型，`analyzer` 记录执行语义聚类的 Agent/模型（如 `{"harness":"agy","model":"gemini-4-neon","label":"Gemini 4 Neon (Low)"}`），两者分开填写，前端独立展示。
