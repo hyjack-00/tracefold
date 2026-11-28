@@ -1,6 +1,6 @@
 ---
-name: agent-trace-viz
-description: Standardize Agent traces, perform multi-level semantic clustering into overlay.json, and store/serve them in Agent Trace Viz.
+name: tracefold
+description: Standardize Agent traces, perform multi-level semantic clustering into overlay.json, and store/serve them in TraceFold.
 ---
 
 # Agent Trace 语义聚类与可视化
@@ -17,7 +17,7 @@ description: Standardize Agent traces, perform multi-level semantic clustering i
 
 ## 1. Trace 接口转换
 
-- **内置适配器**：Codex（`adapters/codex.py`）、Claude Code（`adapters/claude_code.py`）；其他 Harness 按 `schemas/trace_schema.json` 转换或扩展 `adapters/hy_generic.py`。
+- **内置适配器**：Codex（`tracefold/adapters/codex.py`）、Claude Code（`tracefold/adapters/claude_code.py`）；其他 Harness 按 `schemas/trace_schema.json` 转换或扩展 `tracefold/adapters/hy_generic.py`。
 - **无损与原子拆解**：保留原始工具调用不删除；复合命令拆解结果挂载在原 Span 的 `atomic_ops[]` 下，聚类阶段按需引用 `sp_xxxx` 或 `sp_xxxx#opN`。
 - **生成标准化文档**：
   ```bash

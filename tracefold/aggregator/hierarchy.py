@@ -15,6 +15,7 @@ _CAT_ZH = {
     "execute": "执行构建运行",
     "verify": "验证结果输出",
     "debug": "排查报错根因",
+    "profile": "性能分析测量",
     "optimize": "性能压测调优",
     "user_input": "用户指令输入",
     "wait": "等待后台执行",
@@ -391,15 +392,18 @@ def validate_hierarchy(doc: Dict[str, Any]) -> Tuple[List[str], List[str]]:
             errors.append(f"Node {nid} has out-of-range level {lvl} (depth={depth})")
         by_level.setdefault(lvl, []).append(n)
         title = n.get("title", "")
-        if len(title) > 20:
-            errors.append(f"Node {nid} title exceeds hard cap (20 chars): ({len(title)}) {title}")
-        elif len(title) > 15:
-            warnings.append(f"Node {nid} title > 15 chars ({len(title)}): {title}")
+        has_cjk = any("\u4e00" <= ch <= "\u9fff" for ch in title)
+        hard_cap = 20 if has_cjk else 60
+        soft_cap = 15 if has_cjk else 40
+        if len(title) > hard_cap:
+            errors.append(f"Node {nid} title exceeds cap ({hard_cap} chars): ({len(title)}) {title}")
+        elif len(title) > soft_cap:
+            warnings.append(f"Node {nid} title > {soft_cap} chars ({len(title)}): {title}")
 
     for lvl, max_cnt in LEVEL_MAX_COUNTS.items():
         cnt = len(by_level.get(lvl, []))
         if cnt > max_cnt:
-            errors.append(f"Level {lvl} count {cnt} exceeds 10x cap {max_cnt}")
+            warnings.append(f"Level {lvl} count {cnt} exceeds suggested soft scale {max_cnt}")
 
     for n in nodes:
         nid = n["node_id"]
@@ -410,7 +414,7 @@ def validate_hierarchy(doc: Dict[str, Any]) -> Tuple[List[str], List[str]]:
                 errors.append(f"Orphan non-L1 node {nid} (level={lvl}) has missing/invalid parent_id={pid}")
         ch = n.get("children_ids") or []
         if len(ch) > MAX_CHILDREN_PER_PARENT:
-            errors.append(f"Node {nid} has {len(ch)} children (> {MAX_CHILDREN_PER_PARENT})")
+            warnings.append(f"Node {nid} has {len(ch)} children (suggested <= {MAX_CHILDREN_PER_PARENT})")
         for cid in ch:
             if cid not in by_id:
                 errors.append(f"Node {nid} references missing child {cid}")

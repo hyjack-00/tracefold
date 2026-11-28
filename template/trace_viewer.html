@@ -908,7 +908,7 @@ __TRACE_PAYLOADS__
   function renderHeaderAndTimeline() {
     const doc = state.currentDoc;
     if (!doc) {
-      $("hdrTitle").textContent = state.activeId || "Agent Trace Viz";
+      $("hdrTitle").textContent = state.activeId || "TraceFold";
       $("hdrSubtitle").textContent = state.loadError ? "Parse error" : "";
       $("timelineTrack").innerHTML = "";
       return;
@@ -1093,12 +1093,26 @@ __TRACE_PAYLOADS__
     });
   }
 
-  function resolveNodeAnchorMap(lvlNodes, visibleSpanIds, allSpans) {
+  function collectEffectiveSpanRefs(node, byId, visited = new Set()) {
+    if (!node || visited.has(node.node_id)) return [];
+    visited.add(node.node_id);
+    const refs = new Set((node.span_refs || []).map(r => r.split("#")[0]));
+    for (const cid of (node.children_ids || [])) {
+      const child = byId.get(cid);
+      if (child) {
+        for (const r of collectEffectiveSpanRefs(child, byId, visited)) refs.add(r);
+      }
+    }
+    return Array.from(refs);
+  }
+
+  function resolveNodeAnchorMap(lvlNodes, visibleSpanIds, allSpans, allNodes) {
     const visibleSet = new Set(visibleSpanIds);
     const spanSeq = new Map(allSpans.map((s, i) => [s.span_id, i]));
+    const byId = new Map((allNodes || lvlNodes).map(n => [n.node_id, n]));
     const anchors = new Map();
     for (const n of lvlNodes) {
-      const refs = (n.span_refs || []).map(r => r.split("#")[0]);
+      const refs = collectEffectiveSpanRefs(n, byId);
       const direct = refs
         .filter(sid => visibleSet.has(sid))
         .sort((a, b) => (spanSeq.get(a) ?? 0) - (spanSeq.get(b) ?? 0))[0];
@@ -1154,7 +1168,7 @@ __TRACE_PAYLOADS__
     const visibleRows = rawBody && state.cols.raw ? Array.from(rawBody.querySelectorAll(".raw-row")) : [];
     const visibleIds = visibleRows.map(r => r.dataset.spanId);
     const anchorMap = (rawBody && state.cols.raw && visibleIds.length)
-      ? resolveNodeAnchorMap(rightmostNodes, visibleIds, allSpans)
+      ? resolveNodeAnchorMap(rightmostNodes, visibleIds, allSpans, nodes)
       : new Map();
 
     // 1. Lay out the RIGHTMOST VISIBLE semantic column (e.g. L3, or L2 when L3 is collapsed!)
@@ -1286,7 +1300,7 @@ __TRACE_PAYLOADS__
         visibleIds.push(row.dataset.spanId);
       });
       const allSpans = state.currentDoc?.spans || [];
-      const anchorMap = resolveNodeAnchorMap(srcNodes, visibleIds, allSpans);
+      const anchorMap = resolveNodeAnchorMap(srcNodes, visibleIds, allSpans, nodes);
 
       for (const sn of srcNodes) {
         const pEl = stage.querySelector(`[data-node-id="${CSS.escape(sn.node_id)}"]`);
@@ -1422,7 +1436,9 @@ __TRACE_PAYLOADS__
     $("rawList").querySelectorAll(".raw-row").forEach(row => {
       row.addEventListener("click", () => {
         state.selectedSpanId = row.dataset.spanId;
-        renderRawList();
+        // Toggle .active in-place so dynamic marginTop spacers and SVG edges stay intact
+        $("rawList").querySelectorAll(".raw-row.active").forEach(el => el.classList.remove("active"));
+        row.classList.add("active");
         renderInspector();
       });
     });
@@ -1431,7 +1447,7 @@ __TRACE_PAYLOADS__
   function renderInspector() {
     const doc = state.currentDoc;
     if (!doc || !state.selectedSpanId) {
-      $("inspTitle").textContent = "未选择 Span";
+      $("inspTitle").textContent = "No span selected";
       $("inspBody").innerHTML = `<div style="color:var(--text-muted);padding:24px 12px;text-align:center;">Click any raw span on the left to inspect input, output, and atomic commands</div>`;
       return;
     }

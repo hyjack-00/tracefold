@@ -1,6 +1,6 @@
 """Semantic quality gates for aggregated trace hierarchies.
 
-`aggregator.hierarchy.validate_hierarchy` only checks structural constraints
+`tracefold.aggregator.hierarchy.validate_hierarchy` only checks structural constraints
 (node counts, parent links, title length).  A hierarchy can pass that validator
 while still being a mechanical baseline such as ``阶段1·查看与定位`` /
 ``包含 3 个子项，总耗时 12s``.  This module checks whether the hierarchy
@@ -34,7 +34,7 @@ CATEGORY_TITLES = {
 # not semantic titles.
 GENERIC_TITLE_RE = re.compile(
     r"^(?:"
-    r"阶段\s*\d+|Step\s*\d+|第\s*\d+\s*阶段|"
+    r"阶段\s*\d+|Phase\s*\d+|Step\s*\d+|第\s*\d+\s*阶段|"
     r"查看与定位|查看与定|分析与规划|修改代码配置|修改代码|"
     r"执行构建运行|执行构建|验证结果输出|验证结果|"
     r"排查报错根因|排查报错|性能压测调优|用户指令输入|"
