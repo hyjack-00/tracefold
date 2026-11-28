@@ -12,13 +12,21 @@
 
 ---
 
-## 快速启动（23333 端口）
+## 快速开始：从 Trace 到语义画布
 
-```bash
-python3 server.py --port 23333
-```
+1. **给 Agent 一个 Trace 路径。** 例如：
+   ```text
+   /path/to/session.jsonl
+   ```
+   源文件可以是 Codex / Claude Code 的 JSONL 会话，也可以是通用 JSONL Trace。
 
-浏览器访问 `http://localhost:23333`（默认监听 `0.0.0.0:23333`，支持远程查看）。服务仅依赖 Python 标准库，按需扫描 `.trace/` 并分层加载（`semantic` → `raw` → `tools`）。
+2. **让 Agent 按 Skill 做语义分析。** 中文 Trace 指向 [`SKILL.zh-CN.md`](SKILL.zh-CN.md)，英文 Trace 指向 [`SKILL.md`](SKILL.md)。Agent 会先把会话标准化到 `.trace/TRACE_<name>/normalized/`，再把 Span 聚类成 L1/L2/L3、编写 `overlay.json`，并用 `build_report.py --strict` 和 `check_semantic_quality.py` 校验，最后写入 `aggregated/trace.json`。
+
+3. **打开画布。**
+   ```bash
+   python3 server.py --port 23333
+   ```
+   浏览器访问 `http://localhost:23333`（默认监听 `0.0.0.0:23333`）。页面先加载 Trace 清单，再按需加载 `semantic`、`raw`、`tools` 三层数据。
 
 ![TraceFold 画布：CPElide 论文实验复现 Trace](assets/tracefold-quickstart.png)
 

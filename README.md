@@ -12,13 +12,21 @@
 
 ---
 
-## Quick Start (Port 23333)
+## Quick Start: Trace → Semantic Canvas
 
-```bash
-python3 server.py --port 23333
-```
+1. **Give the Agent a trace path.** For example:
+   ```text
+   /path/to/session.jsonl
+   ```
+   The source can be a Codex / Claude Code JSONL session or a generic JSONL trace.
 
-Open `http://localhost:23333` (binds `0.0.0.0:23333` for remote access). The service uses only the Python standard library, scans `.trace/` on demand, and loads traces in layers (`semantic` → `raw` → `tools`).
+2. **Let the Agent follow the Skill.** Point it at [`SKILL.md`](SKILL.md), or [`SKILL.zh-CN.md`](SKILL.zh-CN.md) for Chinese traces. The Agent will normalize the session into `.trace/TRACE_<name>/normalized/`, cluster the spans into L1/L2/L3, author `overlay.json`, and validate the merged result with `build_report.py --strict` and `check_semantic_quality.py` before writing `aggregated/trace.json`.
+
+3. **Open the canvas.**
+   ```bash
+   python3 server.py --port 23333
+   ```
+   Visit `http://localhost:23333` (binds `0.0.0.0:23333`). The viewer loads the inventory first, then `semantic`, `raw`, and `tools` layers on demand.
 
 ![TraceFold canvas showing the CPElide experiment-reproduction trace](assets/tracefold-quickstart.png)
 
