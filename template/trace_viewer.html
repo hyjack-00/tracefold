@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Agent Trace Viz — 统一语义画布</title>
+<title>TraceFold — Semantic Trace Explorer</title>
 <style>
   :root {
     --bg-canvas: #F8FAFC;
@@ -442,10 +442,10 @@
 </div>
 <div class="app">
   <header class="topbar">
-    <button class="sidebar-toggle" id="btnSidebar" title="切换左侧 Trace 列表">☰</button>
+    <button class="sidebar-toggle" id="btnSidebar" title="Toggle trace sidebar">☰</button>
     <div class="trace-title-block">
       <div class="trace-title-row">
-        <h1 class="trace-title" id="hdrTitle">Agent Trace Viz</h1>
+        <h1 class="trace-title" id="hdrTitle">TraceFold</h1>
         <span class="badge badge-harness" id="hdrHarness">-</span>
         <span class="badge badge-model" id="hdrModel">模型未知</span>
       </div>
@@ -470,9 +470,9 @@
   </header>
 
   <div class="timeline-strip">
-    <span class="timeline-label">阶段总览</span>
+    <span class="timeline-label">Phase Overview</span>
     <div class="timeline-track" id="timelineTrack"></div>
-    <div class="timeline-heat-legend"><span>快</span><span class="heat-swatch"></span><span>慢</span></div>
+    <div class="timeline-heat-legend"><span>Fast</span><span class="heat-swatch"></span><span>Slow</span></div>
   </div>
 
   <div class="body-shell">
@@ -493,7 +493,7 @@
       </div>
       <div class="error-stage hidden" id="errorStage">
         <div class="error-box">
-          <h2 id="errorTitle">Trace 解析失败</h2>
+          <h2 id="errorTitle">Failed to parse trace</h2>
           <pre id="errorDetail"></pre>
         </div>
       </div>
@@ -502,24 +502,24 @@
         <svg class="svg-edges" id="svgEdges"></svg>
 
         <section class="canvas-col" id="col_l1" data-col="l1" style="width:288px;">
-          <div class="col-header" data-toggle-col="l1" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l1">阶段 (L1)</span></div><span class="col-count" id="count_l1">0</span><div class="col-resizer" data-resize="l1"></div></div>
+          <div class="col-header" data-toggle-col="l1" title="Click to collapse/expand column"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l1">Phases (L1)</span></div><span class="col-count" id="count_l1">0</span><div class="col-resizer" data-resize="l1"></div></div>
           <div class="col-body" id="body_l1"></div>
         </section>
 
         <section class="canvas-col" id="col_l2" data-col="l2" style="width:250px;">
-          <div class="col-header" data-toggle-col="l2" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l2">任务 (L2)</span></div><span class="col-count" id="count_l2">0</span><div class="col-resizer" data-resize="l2"></div></div>
+          <div class="col-header" data-toggle-col="l2" title="Click to collapse/expand column"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l2">Tasks (L2)</span></div><span class="col-count" id="count_l2">0</span><div class="col-resizer" data-resize="l2"></div></div>
           <div class="col-body" id="body_l2"></div>
         </section>
 
         <section class="canvas-col" id="col_l3" data-col="l3" style="width:305px;">
-          <div class="col-header" data-toggle-col="l3" title="点击折叠/展开此列"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l3">意图 (L3)</span></div><span class="col-count" id="count_l3">0</span><div class="col-resizer" data-resize="l3"></div></div>
+          <div class="col-header" data-toggle-col="l3" title="Click to collapse/expand column"><div class="col-head-left"><span class="col-tri">▾</span><span class="col-title" id="title_l3">Intents (L3)</span></div><span class="col-count" id="count_l3">0</span><div class="col-resizer" data-resize="l3"></div></div>
           <div class="col-body" id="body_l3"></div>
         </section>
 
         <section class="canvas-col is-raw" id="col_raw" data-col="raw" style="width:33vw;">
-          <div class="col-header" data-toggle-col="raw" title="点击折叠/展开此列">
-            <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">原始 Trace</span><span class="col-count" id="count_raw">0</span></div>
-            <div class="depth-controls" title="展示行数力度：U(User) / A(Agent) / T(Tool)">
+          <div class="col-header" data-toggle-col="raw" title="Click to collapse/expand column">
+            <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">Raw Trace</span><span class="col-count" id="count_raw">0</span></div>
+            <div class="depth-controls" title="Display line depth: U(User) / A(Agent) / T(Tool)">
               <label class="depth-chip depth-u">U:<input type="number" id="depthU" min="1" max="10" value="2" /></label>
               <label class="depth-chip depth-a">A:<input type="number" id="depthA" min="1" max="10" value="2" /></label>
               <label class="depth-chip depth-t">T:<input type="number" id="depthT" min="1" max="10" value="3" /></label>
@@ -529,7 +529,7 @@
           <div class="col-body" id="body_raw">
             <div class="raw-panel">
               <div class="raw-toolbar">
-                <input type="text" class="raw-search" id="rawSearch" placeholder="搜索..." />
+                <input type="text" class="raw-search" id="rawSearch" placeholder="Search..." />
                 <button class="filter-chip active" data-group="u">U User</button>
                 <button class="filter-chip active" data-group="a">A Agent</button>
                 <button class="filter-chip" data-group="t">T Tool</button>
@@ -541,16 +541,16 @@
         </section>
 
         <section class="canvas-col is-inspector" id="col_inspector" data-col="inspector" style="width:33vw;">
-          <div class="col-header" data-toggle-col="inspector" title="点击折叠/展开此列">
-            <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">Span 详情</span></div>
+          <div class="col-header" data-toggle-col="inspector" title="Click to collapse/expand column">
+            <div class="col-head-left"><span class="col-tri">▾</span><span class="col-title">Span Inspector</span></div>
             <button class="action-btn" id="btnRawJsonToggle" style="padding:1px 6px;font-size:10px;">Raw JSON</button>
             <div class="col-resizer" data-resize="inspector"></div>
           </div>
           <div class="col-body">
             <div class="inspector-panel">
-              <div class="inspector-head"><strong id="inspTitle" style="font-size:12px;">未选择 Span</strong></div>
+              <div class="inspector-head"><strong id="inspTitle" style="font-size:12px;">No span selected</strong></div>
               <div class="inspector-body" id="inspBody">
-                <div style="color:var(--text-muted);padding:24px 12px;text-align:center;">点击左侧任意原始 Span 查看详细输入、输出与原子命令</div>
+                <div style="color:var(--text-muted);padding:24px 12px;text-align:center;">Click any raw span on the left to inspect input, output, and atomic commands</div>
               </div>
             </div>
           </div>
@@ -736,7 +736,7 @@ __TRACE_PAYLOADS__
       const isOpen = state.openFolders.has("examples");
       html += `
         <div class="folder-group ${isOpen ? "open" : ""}" data-folder="examples">
-          <div class="folder-head"><span class="folder-arrow">▶</span><span>📦 内置示例</span><span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">${inv.examples.length}</span></div>
+          <div class="folder-head"><span class="folder-arrow">▶</span><span>📦 Examples</span><span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted);">${inv.examples.length}</span></div>
           <div class="folder-body">${inv.examples.map(renderTraceItemHtml).join("")}</div>
         </div>
       `;
@@ -909,7 +909,7 @@ __TRACE_PAYLOADS__
     const doc = state.currentDoc;
     if (!doc) {
       $("hdrTitle").textContent = state.activeId || "Agent Trace Viz";
-      $("hdrSubtitle").textContent = state.loadError ? "解析异常" : "";
+      $("hdrSubtitle").textContent = state.loadError ? "Parse error" : "";
       $("timelineTrack").innerHTML = "";
       return;
     }
@@ -972,7 +972,7 @@ __TRACE_PAYLOADS__
       : "";
     const l1Idx = n.level === 1 ? `<span class="l1-idx">#${(displayIdx ?? (n.order ?? 0)) + 1}</span>` : "";
     const bulletsHtml = (n.bullets && n.bullets.length) ? `<ul class="detail-bullets">${n.bullets.map(b => `<li>${escHtml(b)}</li>`).join("")}</ul>` : "";
-    const outcomeHtml = n.outcome ? `<div class="detail-outcome ${n.status === "error" ? "error" : ""}"><div class="detail-outcome-lbl">结果与结论</div>${escHtml(n.outcome)}</div>` : "";
+    const outcomeHtml = n.outcome ? `<div class="detail-outcome ${n.status === "error" ? "error" : ""}"><div class="detail-outcome-lbl">Outcome</div>${escHtml(n.outcome)}</div>` : "";
     const metrics = Object.entries(n.metrics || {});
     const metricsHtml = metrics.length ? `<div class="detail-metrics">${metrics.map(([k, v]) => `<span class="metric-chip">${escHtml(k)}: ${escHtml(v)}</span>`).join("")}</div>` : "";
     const pills = (n.span_refs || []).slice(0, 5).map(r => {
@@ -1361,7 +1361,7 @@ __TRACE_PAYLOADS__
     $("count_raw").textContent = `${filtered.length}/${spans.length}`;
 
     if (!filtered.length) {
-      $("rawList").innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);">当前筛选条件下无匹配 Span（可点击上方 T Tool 开启工具调用）</div>`;
+      $("rawList").innerHTML = `<div style="padding:24px;text-align:center;color:var(--text-muted);">No matching spans (click T Tool above to show tool calls)</div>`;
       return;
     }
 
@@ -1432,7 +1432,7 @@ __TRACE_PAYLOADS__
     const doc = state.currentDoc;
     if (!doc || !state.selectedSpanId) {
       $("inspTitle").textContent = "未选择 Span";
-      $("inspBody").innerHTML = `<div style="color:var(--text-muted);padding:24px 12px;text-align:center;">点击左侧任意原始 Span 查看详细输入、输出与原子命令</div>`;
+      $("inspBody").innerHTML = `<div style="color:var(--text-muted);padding:24px 12px;text-align:center;">Click any raw span on the left to inspect input, output, and atomic commands</div>`;
       return;
     }
     const sp = (doc.spans || []).find(s => s.span_id === state.selectedSpanId);
@@ -1446,15 +1446,15 @@ __TRACE_PAYLOADS__
     const fmtVal = (v) => typeof v === "string" ? v : JSON.stringify(v, null, 2);
     const linked = (doc.hierarchy?.nodes || []).filter(n => (n.span_refs || []).some(r => r === sp.span_id || r.startsWith(sp.span_id + "#")));
     const backHtml = linked.length
-      ? `<div class="insp-card"><div class="insp-label">关联语义节点</div><div class="detail-spans">${linked.map(n => `<span class="span-pill" data-jump-node="${escHtml(n.node_id)}">L${n.level} · ${escHtml(n.title)}</span>`).join("")}</div></div>`
+      ? `<div class="insp-card"><div class="insp-label">Linked Semantic Nodes</div><div class="detail-spans">${linked.map(n => `<span class="span-pill" data-jump-node="${escHtml(n.node_id)}">L${n.level} · ${escHtml(n.title)}</span>`).join("")}</div></div>`
       : "";
     const opsHtml = (sp.atomic_ops && sp.atomic_ops.length)
-      ? `<div class="insp-card"><div class="insp-label">原子操作 (${sp.atomic_ops.length})</div>${sp.atomic_ops.map(op => `<div class="op-item"><span class="badge badge-harness">${escHtml(op.category)}</span><span style="color:var(--accent);font-weight:600;flex-shrink:0;">${escHtml(op.verb)}</span><span style="flex:1;overflow-wrap:anywhere;">${escHtml(op.command)}</span></div>`).join("")}</div>`
+      ? `<div class="insp-card"><div class="insp-label">Atomic Ops (${sp.atomic_ops.length})</div>${sp.atomic_ops.map(op => `<div class="op-item"><span class="badge badge-harness">${escHtml(op.category)}</span><span style="color:var(--accent);font-weight:600;flex-shrink:0;">${escHtml(op.verb)}</span><span style="flex:1;overflow-wrap:anywhere;">${escHtml(op.command)}</span></div>`).join("")}</div>`
       : "";
 
     body.innerHTML = `
       <div class="insp-card">
-        <div class="insp-label">元信息</div>
+        <div class="insp-label">Metadata</div>
         <div style="display:flex;flex-wrap:wrap;gap:10px;font-family:var(--font-mono);font-size:11px;">
           <span>Kind: <strong>${escHtml(sp.kind)}</strong></span>
           <span>Status: <strong style="color:${sp.status==='error'?'var(--error-accent)':'inherit'}">${escHtml(sp.status)}</strong></span>
@@ -1519,7 +1519,7 @@ __TRACE_PAYLOADS__
     $("errorStage").classList.toggle("hidden", !hasErr);
     $("canvasStage").classList.toggle("hidden", hasErr || !state.currentDoc);
     if (hasErr) {
-      $("errorTitle").textContent = `无法解析 Trace: ${state.activeId}`;
+      $("errorTitle").textContent = `Failed to parse trace: ${state.activeId}`;
       $("errorDetail").textContent = state.loadError;
       renderHeaderAndTimeline();
       return;

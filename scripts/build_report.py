@@ -12,9 +12,10 @@ from typing import Any, Dict, List
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if ROOT_DIR not in sys.path:
     sys.path.insert(0, ROOT_DIR)
+sys.path.insert(0, os.path.join(ROOT_DIR, "src"))
 
-from adapters import load_trace
-from aggregator import (
+from tracefold.adapters import load_trace
+from tracefold.aggregator import (
     apply_semantic_overlay,
     build_empty_skeleton,
     check_semantic_quality,

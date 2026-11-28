@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from aggregator.quality import check_semantic_quality
+from tracefold.aggregator.quality import check_semantic_quality
 
 
 def _iter_docs(path: Path) -> Iterator[Tuple[str, Dict[str, Any]]]:

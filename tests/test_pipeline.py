@@ -4,12 +4,15 @@ from __future__ import annotations
 import json
 import os
 import tempfile
+import sys
 import unittest
 
-from adapters import detect_harness, load_trace
-from adapters.base import extract_atomic_ops, truncate_value
-from adapters.codex import _detect_tool_error, _unwrap_codex_tool_output
-from aggregator import apply_semantic_overlay, build_baseline_hierarchy, determine_depth, validate_hierarchy
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+
+from tracefold.adapters import detect_harness, load_trace
+from tracefold.adapters.base import extract_atomic_ops, truncate_value
+from tracefold.adapters.codex import _detect_tool_error, _unwrap_codex_tool_output
+from tracefold.aggregator import apply_semantic_overlay, build_baseline_hierarchy, determine_depth, validate_hierarchy
 from scripts.build_report import build_bundle, render_html
 
 

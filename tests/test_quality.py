@@ -2,10 +2,14 @@
 from __future__ import annotations
 
 import json
+import os
+import sys
 import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 from pathlib import Path
 
-from aggregator import (
+from tracefold.aggregator import (
     apply_semantic_overlay,
     build_baseline_hierarchy,
     build_empty_skeleton,

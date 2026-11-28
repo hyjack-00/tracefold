@@ -1,53 +1,66 @@
-# Agent Trace Viz
+# TraceFold
 
-Agent Trace Viz 将长上下文 Agent 会话转化为可交互的多级语义画布，同时完整保留原始 Trace 供下钻排查。仓库根目录提供可直接给 Agent 使用的 [SKILL.md](SKILL.md)。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-## 启动服务（23333 端口）
+**TraceFold** turns long, noisy Agent execution traces into a multi-level semantic narrative canvas (`Phases L1 → Tasks L2 → Intents L3 → Raw Trace`) while preserving full raw tool calls, atomic command decomposition, and inspectable evidence.
+
+> **Language tip for Agents:** This repository ships both an English skill ([`SKILL.md`](SKILL.md)) and a Chinese skill ([`SKILL.zh-CN.md`](SKILL.zh-CN.md)). **If your target trace is in Chinese, use [`SKILL.zh-CN.md`](SKILL.zh-CN.md)** so the clustering agent follows the Chinese phrasing and reference expressions directly.
+
+---
+
+## Quick Start (Port 23333)
 
 ```bash
 python3 server.py --port 23333
 ```
 
-默认使用**按需加载模式**：页面只先取 Trace 列表（inventory），点击某条 Trace 时才加载它的语义层级（meta + hierarchy）；原始 Span 随后在后台加载；工具调用单独一个包，只有打开 `T Tool` 时才请求。内置示例也走同一套 API，不会预先塞进页面。
+Open `http://localhost:23333` (binds `0.0.0.0:23333` for remote access). The service uses only the Python standard library, scans `.trace/` on demand, and loads traces in layers (`semantic` → `raw` → `tools`).
 
-- `--snapshot`：可选的离线快照模式，把当时全部 Trace 内嵌进 `report.html`（gzip + ETag + 按 trace 拆 payload），适合断网查看。
-- `--refresh-interval 0`：仅快照模式，关闭后台扫描。
-- `POST /api/refresh`：仅快照模式，立即重建。
-- `GET /api/trace?id=...&layer=semantic|raw|tools|full`：分层取数；`full` 用于兼容完整 AgentTraceDocument。
-- `GET /api/snapshot`：仅快照模式返回快照信息。
-
-浏览器支持远程访问 `0.0.0.0:23333`。左侧每条 Trace 显示 Agent、原始 Model、Analyzer；标题栏右上角单独显示 Analyzer。
-
-## Trace 存储规范（`.trace/`）
-
-- 以 `TRACE_` 开头的目录代表一个独立 Trace 包，内部保留 `raw/`、`normalized/`、`aggregated/` 与 `manifest.json`。
-- 其他一级目录作为左侧边栏的可折叠分组文件夹；根目录下的 `TRACE_*` 直接平铺展示。
-- `manifest.json` 可同时记录原始模型 `model` 与语义聚类模型 `analyzer`（如 `{"harness":"agy","model":"gemini-4-neon","label":"Gemini 4 Neon (Low)"}`）；前端会把两者分开显示。
-- `.trace/` 已加入 `.gitignore`，保证仓库零数据依赖。
+### Optional Offline Snapshot Mode
 
 ```bash
-# 导入原始归档包到 .trace/TRACE_*
+python3 server.py --snapshot --port 23333
+```
+
+Generates a self-contained `report.html` embedding all discovered traces and automatically rebuilds when `.trace/` changes.
+
+---
+
+## Repository Structure
+
+```text
+tracefold/
+├── SKILL.md                   # English Agent Skill (semantic clustering workflow)
+├── SKILL.zh-CN.md             # Chinese Agent Skill (use for Chinese traces)
+├── server.py                  # Root entrypoint launching src/tracefold/server.py
+├── src/tracefold/             # Core library & HTTP service
+│   ├── adapters/              # Multi-harness normalizers (Codex, Claude Code, Generic)
+│   ├── aggregator/            # Hierarchy merger, validator & quality checks
+│   └── server.py              # Layered on-demand HTTP service
+├── scripts/                   # Agent-callable CLI tools
+│   ├── build_report.py        # Normalize / merge overlay / render static HTML
+│   ├── check_semantic_quality.py
+│   └── import_trace_bundle.py # Import raw archives into .trace/TRACE_*
+├── schemas/trace_schema.json  # Unified AgentTraceDocument schema (OTel/OpenInference-aligned)
+├── template/trace_viewer.html # Zero-build unified horizontal canvas frontend
+├── examples/                  # Curated multi-trace examples
+├── tests/                     # Unit & integration test suite
+└── dev/                       # Development docs, iteration logs & screenshots
+```
+
+---
+
+## Trace Storage Convention (`.trace/`)
+
+- `.trace/` is gitignored so the repository stays data-independent.
+- Any folder prefixed with **`TRACE_`** is treated as a self-contained trace bundle (`raw/`, `normalized/`, `aggregated/trace.json`, `manifest.json`).
+- Top-level `TRACE_*` folders appear flat in the sidebar; non-`TRACE_` top-level folders act as collapsible groups.
+- If a trace bundle cannot be parsed, the UI surfaces a clear diagnostic error panel instead of failing silently.
+
+```bash
+# Import a raw archive into .trace/TRACE_*
 python3 scripts/import_trace_bundle.py /path/to/traces.zip
-```
 
-## 语义质量门禁
-
-`aggregated/` 只接受人工语义层。自动生成的「空骨架」只保留层级/时间/span 引用，不写标题、摘要和结论；写入最终 JSON 前运行：
-
-```bash
-python3 scripts/check_semantic_quality.py .trace/TRACE_demo/aggregated/trace.json
-```
-
-检查器会拒绝空骨架、分类词标题、`包含 N 个子项` 式结论和子标题拼接摘要；构建时也可加 `--strict`。前端不展示质量标签，交付前请以 checker 退出码为准。详见 [`SKILL.md`](SKILL.md) 第 1–2 节。
-
-## 静态 HTML 导出
-
-`build_report.py` 仍可按任意 manifest 生成一次性自包含 HTML（适合分享或归档）：
-
-```bash
+# Build a standalone static HTML report
 python3 scripts/build_report.py --config examples/manifest.json --out-html examples/report.html
 ```
-
-运行中的服务默认生成的 `report.html` 位于仓库根目录（已 gitignore），它等价于一份持续自动更新的全量离线快照，无需手动导出。
-
-开发文档与验证截图归档于 [`dev/`](dev/)，Agent 使用指引见根目录 [`SKILL.md`](SKILL.md)。
