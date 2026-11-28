@@ -584,7 +584,7 @@ __TRACE_PAYLOADS__
     const color = CAT_COLORS[category] || "#64748B";
     return `color:${color};border-color:${color}55;background:${color}12;`;
   }
-  const HARNESS_MAP = { codex: "Codex", claude_code: "Claude Code", hy: "HY", generic: "Generic", agy: "Anti Gravity", dsh: "DeepSeek" };
+  const HARNESS_MAP = { codex: "Codex", claude_code: "Claude Code", hy: "HY", generic: "Generic", agy: "agy", dsh: "DSH", DSH: "DSH" };
   function resolveAnalyzer(meta) {
     const a = meta?.analyzer;
     if (!a) return null;
