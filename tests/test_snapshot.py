@@ -212,6 +212,11 @@ class TestSnapshot(unittest.TestCase):
         self.assertEqual(semantic["meta"]["analyzer"], analyzer)
         self.assertEqual(semantic["meta"]["model"], "gpt-6-astra")
 
+    def test_store_id_cannot_escape_trace_root(self) -> None:
+        write_trace(self.store, "TRACE_alpha", make_doc("alpha", "Alpha"))
+        with self.assertRaises(ValueError):
+            server.load_trace_by_id("store:../../etc", self.store, self.examples)
+
     def test_snapshot_store_rebuilds_when_store_changes(self) -> None:
         write_trace(self.store, "TRACE_alpha", make_doc("alpha", "Alpha"))
         output = self.tmp / "out" / "report.html"

@@ -175,7 +175,7 @@ def load_trace_by_id(
 
     rel = trace_id.split(":", 1)[1]
     target = (store / rel).resolve()
-    if not str(target).startswith(str(store.resolve())) or not target.is_dir():
+    if not target.is_relative_to(store.resolve()) or not target.is_dir():
         raise ValueError(f"Trace 目录不存在或路径非法: {rel}")
 
     # 1. Prefer pre-aggregated unified JSON in aggregated/

@@ -6,6 +6,10 @@
 
 > **Language tip for Agents:** This repository ships both an English skill ([`SKILL.md`](SKILL.md)) and a Chinese skill ([`SKILL.zh-CN.md`](SKILL.zh-CN.md)). **If your target trace is in Chinese, use [`SKILL.zh-CN.md`](SKILL.zh-CN.md)** so the clustering agent follows the Chinese phrasing and reference expressions directly.
 
+> Requires Python 3.10+ (standard library only).
+
+**Version:** [0.1.0](CHANGELOG.md)
+
 ---
 
 ## Quick Start (Port 23333)
@@ -29,11 +33,11 @@ Generates a self-contained `report.html` embedding all discovered traces and aut
 ## Repository Structure
 
 ```text
-tracefold/
+agent_trace_viz/
 ├── SKILL.md                   # English Agent Skill (semantic clustering workflow)
 ├── SKILL.zh-CN.md             # Chinese Agent Skill (use for Chinese traces)
 ├── server.py                  # Root entrypoint launching tracefold/server.py
-├── tracefold/             # Core library & HTTP service
+├── tracefold/                  # Core library & HTTP service
 │   ├── adapters/              # Multi-harness normalizers (Codex, Claude Code, Generic)
 │   ├── aggregator/            # Hierarchy merger, validator & quality checks
 │   └── server.py              # Layered on-demand HTTP service
@@ -43,7 +47,7 @@ tracefold/
 │   └── import_trace_bundle.py # Import raw archives into .trace/TRACE_*
 ├── schemas/trace_schema.json  # Unified AgentTraceDocument schema (OTel/OpenInference-aligned)
 ├── template/trace_viewer.html # Zero-build unified horizontal canvas frontend
-├── examples/                  # Curated multi-trace examples
+├── examples/                  # Curated examples + raw Codex sessions under examples/raw/
 ├── tests/                     # Unit & integration test suite
 └── dev/                       # Development docs, iteration logs & screenshots
 ```

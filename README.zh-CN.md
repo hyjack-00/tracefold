@@ -6,6 +6,10 @@
 
 > **中文 Trace 使用提示**：仓库根目录同时提供英文版 [`SKILL.md`](SKILL.md) 与中文版 [`SKILL.zh-CN.md`](SKILL.zh-CN.md)。**若待分析的 Trace 为中文，请优先使用 [`SKILL.zh-CN.md`](SKILL.zh-CN.md)**，以便聚类 Agent 直接沿用中文参考表达与展示规范。
 
+> 需要 Python 3.10+（仅标准库）。
+
+**版本：** [0.1.0](CHANGELOG.md)
+
 ---
 
 ## 快速启动（23333 端口）
@@ -29,11 +33,11 @@ python3 server.py --snapshot --port 23333
 ## 仓库结构
 
 ```text
-tracefold/
+agent_trace_viz/
 ├── SKILL.md                   # 英文版 Agent Skill
 ├── SKILL.zh-CN.md             # 中文版 Agent Skill（中文 Trace 推荐使用）
 ├── server.py                  # 根目录服务启动入口（调用 tracefold/server.py）
-├── tracefold/             # 核心源码与服务实现
+├── tracefold/                  # 核心源码与服务实现
 │   ├── adapters/              # 多 Harness 标准化适配器（Codex、Claude Code、通用）
 │   ├── aggregator/            # 语义合并、结构校验与质量检查
 │   └── server.py              # 分层按需加载 HTTP 服务
@@ -43,7 +47,7 @@ tracefold/
 │   └── import_trace_bundle.py # 导入原始归档包到 .trace/TRACE_*
 ├── schemas/trace_schema.json  # 统一 AgentTraceDocument Schema
 ├── template/trace_viewer.html # 零构建单文件统一横向画布前端模板
-├── examples/                  # 精选内置示例
+├── examples/                  # 精选示例与 examples/raw/ 原始 Codex 会话
 ├── tests/                     # 单元测试与集成测试
 └── dev/                       # 开发设计文档、迭代日志与验证截图
 ```

@@ -1,7 +1,9 @@
 # Agent Trace 语义可视化与多级聚合系统 — 架构与方案设计文档 (Design)
 
 > 版本：v2.0  
-> 对应需求：[REQUIREMENTS.md](file:///workspace/agent_trace_viz/docs/REQUIREMENTS.md)
+> 对应需求：[REQUIREMENTS.md](REQUIREMENTS.md)
+>
+> 注：本文记录重构前布局，部分目录/端口沿用当时命名；当前实现见根目录 `README.md` 与 `tracefold/`。
 
 ---
 
@@ -161,7 +163,7 @@ agent_trace_viz/
 
 ## 5. Skill 设计原则
 
-`skills/agent-trace-viz/SKILL.md` 严格遵循「**简洁、顶层指引、不过拟合**」原则，分为三部分：
+`SKILL.md` / `SKILL.zh-CN.md` 严格遵循「**简洁、顶层指引、不过拟合**」原则，分为三部分：
 1. **Trace 接入与迁移**：如何调用 `adapters/` 自动识别或扩展新 Harness 格式，生成标准 JSON。
 2. **语义聚合指引**：10x 层级法则、多对多拆解/聚合原则、短标题与结果分析规范，以及「历史故障复现」与「性能优化」两套轻量分析视角。
 3. **模板渲染与自检**：如何将聚合结果注入 `template/trace_viewer.html` 生成多 Trace 静态 HTML，并用无头浏览器/校验脚本验证渲染效果。
@@ -197,7 +199,7 @@ agent_trace_viz/
 
 ### 8. 服务化与数据目录决策
 
-- 服务使用 Python 标准库 `ThreadingHTTPServer`，默认监听 2333，避免新增运行时依赖。
+- 服务使用 Python 标准库 `ThreadingHTTPServer`，默认监听 23333，避免新增运行时依赖。
 - `.trace/TRACE_*` 是可识别的 Trace 根目录。导入器将压缩包内容完整复制到 `raw/`，并预留 `normalized/` 与 `aggregated/`，避免派生结果覆盖来源。
 - 运行时只提供清单 API，报告仍由现有静态模板生成。后续若需要服务端实时聚合，可在两个派生目录上增加任务队列。
-- 根目录 Skill 是面向 Agent 的最小工作流，旧版详细 Skill 仍保留在 `skills/agent-trace-viz/` 作为兼容参考。
+- 根目录提供英文 `SKILL.md` 与中文 `SKILL.zh-CN.md`，作为面向 Agent 的最小工作流。

@@ -24,7 +24,7 @@ def safe_extract(archive: Path, destination: Path) -> None:
         base = destination.resolve()
         for info in zf.infolist():
             target = (destination / info.filename).resolve()
-            if not str(target).startswith(str(base)):
+            if not target.is_relative_to(base):
                 raise ValueError(f"unsafe archive path: {info.filename}")
         zf.extractall(destination)
 
